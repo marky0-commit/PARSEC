@@ -26,6 +26,10 @@ const START_FALLBACK_MS = 64;
  * strip just decelerates onto it and fires one tick per divider crossing.
  * Slots are fixed-width and the track is anchored at 50%, so landing needs no
  * layout measurement.
+ *
+ * Manual and AUTO render the identical strip for the identical `durationMs`
+ * (`getReelDurationMs`), so the two paces can never drift apart and AUTO gets no
+ * special audio shape.
  */
 export function RollReel({
   winner,

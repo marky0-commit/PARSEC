@@ -1,132 +1,109 @@
 import { useEffect, useState } from 'react';
-import {
-  blueprints,
-  boosterRecipes,
-  getEquippedRigBonuses,
-  getItem,
-  getRecipe,
-  recipes,
-  starlightUpgrades,
-  tiers,
-} from '../data';
-import {
-  canCraftRecipe,
-  canMeetRequirements,
-  getTierInventoryCount,
-  getTierPoolInventoryCount,
-} from '../engine/synthesis';
+import { blueprints, boosterRecipes, starlightUpgrades } from '../data';
+import { getTierPoolInventoryCount } from '../engine/synthesis';
 import { isBoosterActive } from '../engine/boosters';
 import { formatCompactNumber } from '../engine/format';
+import { getReelDurationMs } from '../engine/reel';
 import {
   calculateBigCrunchPreview,
   getStarlightBonuses,
+  getStarlightUpgradeLevel,
 } from '../engine/starlight';
 import type {
+  BlueprintBonus,
   BlueprintDefinition,
   BoosterId,
   BoosterRecipe,
-  RigRecipe,
   SaveState,
-  TierId,
+  StarlightLeveledUpgrade,
+  StarlightUpgradeLevel,
 } from '../types';
 
 interface SynthesisTabProps {
   state: SaveState;
   actionError: string | null;
-  rigBonuses: ReturnType<typeof getEquippedRigBonuses>;
-  cooldownMs: number;
-  onCraft: (recipeId: string) => void;
-  onEquip: (slot: RigRecipe['slot'], recipeId: string | null) => void;
   onCraftBooster: (boosterId: BoosterId) => void;
   onBuyBooster: (boosterId: BoosterId) => void;
   onUseBooster: (boosterId: BoosterId) => void;
-  onCraftBlueprint: (blueprintId: string) => void;
+  onUnlockBlueprint: (blueprintId: string) => void;
   onBigCrunch: () => void;
   onBuyStarlightUpgrade: (upgradeId: string) => void;
 }
 
-function formatLuck(bonus: number): string {
+/** `0.06` → `+6%`. Used for both per-rung and net ladder bonuses. */
+function formatPercentBonus(bonus: number): string {
   return `+${Math.round(bonus * 100)}%`;
 }
 
-function getTierName(tierId: TierId): string {
-  return tiers.find((tier) => tier.id === tierId)?.name ?? tierId;
+/**
+ * One rung rendered as its actual effect: absolute reel speed for Overdrive,
+ * otherwise whichever multiplicative bonuses the rung carries.
+ */
+function formatLevelBonus(rung: StarlightUpgradeLevel): string {
+  if (rung.rollSpeedMultiplier > 1) {
+    return `${rung.rollSpeedMultiplier}× · ${getReelDurationMs(
+      rung.rollSpeedMultiplier,
+    )} MS`;
+  }
+
+  const parts = [
+    rung.luckMultiplierBonus > 0
+      ? `${formatPercentBonus(rung.luckMultiplierBonus)} LUCK`
+      : null,
+    rung.energyGainMultiplierBonus > 0
+      ? `${formatPercentBonus(rung.energyGainMultiplierBonus)} ENERGY`
+      : null,
+  ].filter((part): part is string => part !== null);
+
+  return parts.length > 0 ? parts.join(' · ') : 'NO BONUS';
 }
 
-function RecipeRequirements({
-  requirements,
-  inventory,
-}: {
-  requirements: RigRecipe['requirements'];
-  inventory: SaveState['inventory'];
-}) {
-  if (requirements.kind === 'tier') {
-    const count = getTierInventoryCount(inventory, requirements.tierId);
-    return (
-      <li>
-        Any {requirements.count} {getTierName(requirements.tierId)} items
-        <span>
-          {Math.min(count, requirements.count)} / {requirements.count}
-        </span>
-      </li>
+interface OwnedLevelBonus {
+  luckMultiplier: number;
+  energyGainMultiplier: number;
+  rollSpeedMultiplier: number;
+}
+
+/**
+ * Net effect of the owned rungs only (no lifetime curve): rungs multiply, so six
+ * Lens levels read ×1.4185 rather than +36%.
+ */
+function getOwnedLevelBonus(
+  upgrade: StarlightLeveledUpgrade,
+  ownedLevel: number,
+): OwnedLevelBonus {
+  const bonus: OwnedLevelBonus = {
+    luckMultiplier: 1,
+    energyGainMultiplier: 1,
+    rollSpeedMultiplier: 1,
+  };
+
+  for (let index = 0; index < ownedLevel; index += 1) {
+    const rung = upgrade.levels[index];
+    bonus.luckMultiplier *= 1 + rung.luckMultiplierBonus;
+    bonus.energyGainMultiplier *= 1 + rung.energyGainMultiplierBonus;
+    bonus.rollSpeedMultiplier = Math.max(
+      bonus.rollSpeedMultiplier,
+      rung.rollSpeedMultiplier,
     );
   }
 
-  return (
-    <>
-      {Object.entries(requirements.items).map(([itemId, required]) => {
-        const itemName = getItem(itemId)?.name ?? 'Unknown item';
-        const owned = inventory[itemId] ?? 0;
-        return (
-          <li key={itemId}>
-            {itemName}
-            <span>
-              {Math.min(owned, required)} / {required}
-            </span>
-          </li>
-        );
-      })}
-    </>
-  );
+  return bonus;
 }
 
-function EquippedSlot({
-  slot,
-  recipeId,
-  onEquip,
-}: {
-  slot: RigRecipe['slot'];
-  recipeId: string | null;
-  onEquip: SynthesisTabProps['onEquip'];
-}) {
-  const recipe = recipeId ? getRecipe(recipeId) : undefined;
+function formatOwnedLevelBonus(bonus: OwnedLevelBonus): string {
+  const parts: string[] = [];
+  if (bonus.rollSpeedMultiplier > 1) {
+    parts.push(`${bonus.rollSpeedMultiplier}× ROLL SPEED`);
+  }
+  if (bonus.luckMultiplier > 1) {
+    parts.push(`${bonus.luckMultiplier.toFixed(2)}× LUCK`);
+  }
+  if (bonus.energyGainMultiplier > 1) {
+    parts.push(`${bonus.energyGainMultiplier.toFixed(2)}× ENERGY`);
+  }
 
-  return (
-    <section className={`rig-slot rig-slot-${slot}`}>
-      <div className="rig-slot-heading">
-        <span>{slot === 'conduit' ? 'SLOT 01' : 'SLOT 02'}</span>
-        <h2>{slot === 'conduit' ? 'Conduit' : 'Lens'}</h2>
-      </div>
-      {recipe ? (
-        <>
-          <p className="rig-equipped-name">{recipe.name}</p>
-          <p className="rig-equipped-stats">
-            {formatLuck(recipe.bonusLuckPercent)} luck · −
-            {recipe.rollCooldownReductionMs} ms roll cooldown
-          </p>
-          <button
-            className="rig-unequip-button"
-            type="button"
-            onClick={() => onEquip(slot, null)}
-          >
-            UNEQUIP
-          </button>
-        </>
-      ) : (
-        <p className="rig-empty">No upgrade equipped</p>
-      )}
-    </section>
-  );
+  return parts.length > 0 ? parts.join(' · ') : 'NO BONUS';
 }
 
 function formatBoosterBonus(recipe: BoosterRecipe): string {
@@ -335,7 +312,17 @@ function BigCrunchPanel({
 }) {
   const [confirming, setConfirming] = useState(false);
   const preview = calculateBigCrunchPreview(state);
-  const unlocked = preview.highestTierRank >= 5;
+  const { unlocked, eligible: canCrunch } = preview;
+  // Shown wherever the Crunch could fire but would pay nothing: an empty run is
+  // worth 0 Starlight, so a disabled button must explain what is missing.
+  const requirement = (
+    <p className="crunch-requirement" role="note">
+      REQUIREMENT · Sacrifice at least{' '}
+      {formatCompactNumber(preview.requiredSacrificeValue)} Energy + item value in
+      one run to earn Starlight. This run holds{' '}
+      {formatCompactNumber(preview.sacrificeValue)}.
+    </p>
+  );
 
   return (
     <section className="big-crunch-panel">
@@ -352,19 +339,20 @@ function BigCrunchPanel({
           <div className="crunch-preview">
             <span>ESTIMATED REWARD</span>
             <strong>✦ {preview.starlightGained} Starlight</strong>
-            <span>
+            <span className="crunch-sacrifice">
               Sacrifice {formatCompactNumber(preview.itemCountSacrificed)} items ·{' '}
               {formatCompactNumber(preview.energySacrificed)} Energy
             </span>
+            {!canCrunch && requirement}
           </div>
           {confirming ? (
             <div className="crunch-confirm" role="alertdialog" aria-labelledby="crunch-confirm-title">
               <h3 id="crunch-confirm-title">Confirm Big Crunch?</h3>
               <p>
-                Vault items, Energy, unlocked Passive Blueprints, and
-                crafted/equipped Conduit and Lens gear will reset. Codex
-                discoveries and Milestones stay.
+                Vault items, Energy, and every unlocked Passive Blueprint will
+                reset. Codex discoveries and Milestones stay.
               </p>
+              {!canCrunch && requirement}
               <div>
                 <button
                   className="recipe-action"
@@ -376,7 +364,16 @@ function BigCrunchPanel({
                 <button
                   className="crunch-confirm-action"
                   type="button"
+                  disabled={!canCrunch}
                   onClick={() => {
+                    // Second gate behind the disabled attribute: the payout is
+                    // 0 below the threshold, so the confirm path closes instead
+                    // of firing. `performBigCrunch` throws as the final guard.
+                    if (!canCrunch) {
+                      setConfirming(false);
+                      return;
+                    }
+
                     onBigCrunch();
                     setConfirming(false);
                   }}
@@ -389,9 +386,10 @@ function BigCrunchPanel({
             <button
               className="crunch-trigger"
               type="button"
+              disabled={!canCrunch}
               onClick={() => setConfirming(true)}
             >
-              TRIGGER BIG CRUNCH
+              {canCrunch ? 'TRIGGER BIG CRUNCH' : 'BELOW STARLIGHT THRESHOLD'}
             </button>
           )}
         </>
@@ -404,76 +402,121 @@ function BigCrunchPanel({
   );
 }
 
-function StarlightUpgradeCard({
+/**
+ * One leveled Starlight ladder — Lens, Reservoir, Convergence or Overdrive. Rungs
+ * are bought in order: the tag names the next rung (or `MAX LEVEL`), the strip
+ * lists every rung with its actual effect, and the button re-reads the same
+ * Big Crunch / lifetime / bank gates the engine enforces.
+ */
+function StarlightLeveledUpgradeCard({
   upgrade,
   state,
   onPurchase,
 }: {
-  upgrade: (typeof starlightUpgrades)[number];
+  upgrade: StarlightLeveledUpgrade;
   state: SaveState;
   onPurchase: (upgradeId: string) => void;
 }) {
-  const purchased = state.starlightUpgradeIds.includes(upgrade.id);
+  const ownedLevel = getStarlightUpgradeLevel(state, upgrade.id);
+  const nextLevel = upgrade.levels[ownedLevel];
+  const maxed = nextLevel === undefined;
+  const requiredCrunches = nextLevel?.requiredBigCrunches ?? 0;
+  const requiredLifetime = nextLevel?.unlockAtTotalStarlight ?? 0;
+  const nextCost = nextLevel?.cost ?? 0;
   const unlocked =
-    state.totalStarlightEarned >= upgrade.unlockAtTotalStarlight;
-  const canPurchase = unlocked && !purchased && state.starlight >= upgrade.cost;
+    !maxed &&
+    state.bigCrunchCount >= requiredCrunches &&
+    state.totalStarlightEarned >= requiredLifetime;
+  const canPurchase = unlocked && state.starlight >= nextCost;
+  const currentBonus = getOwnedLevelBonus(upgrade, ownedLevel);
+  const tag = maxed
+    ? `MAX LEVEL · ${formatOwnedLevelBonus(currentBonus)}`
+    : unlocked
+      ? `LEVEL ${ownedLevel + 1} / ${upgrade.levels.length} · ${formatCompactNumber(
+          nextCost,
+        )} STARLIGHT`
+      : requiredCrunches > 0
+        ? `LOCKED · ${requiredCrunches} BIG CRUNCHES · ${formatCompactNumber(
+            requiredLifetime,
+          )} LIFETIME STARLIGHT`
+        : `LOCKED · ${formatCompactNumber(
+            requiredLifetime,
+          )} LIFETIME STARLIGHT`;
 
   return (
     <article className="starlight-upgrade-card">
       <div>
-        <span className="recipe-slot-tag">
-          {purchased
-            ? 'PURCHASED'
-            : unlocked
-              ? `COST · ${upgrade.cost} STARLIGHT`
-              : `UNLOCKS AT ${upgrade.unlockAtTotalStarlight} TOTAL STARLIGHT`}
-        </span>
+        <span className="recipe-slot-tag">{tag}</span>
         <h3>{upgrade.name}</h3>
       </div>
       <p className="recipe-description">{upgrade.description}</p>
+      {ownedLevel > 0 && (
+        <p className="starlight-upgrade-owned">
+          OWNED · LEVEL {ownedLevel} / {upgrade.levels.length} ·{' '}
+          {formatOwnedLevelBonus(currentBonus)}
+        </p>
+      )}
+      <ul className="starlight-levels" aria-label={`${upgrade.name} levels`}>
+        {upgrade.levels.map((level, index) => (
+          <li
+            key={index}
+            data-state={
+              index < ownedLevel
+                ? 'owned'
+                : index === ownedLevel
+                  ? 'next'
+                  : 'locked'
+            }
+          >
+            {formatLevelBonus(level)}
+          </li>
+        ))}
+      </ul>
       <button
         className="recipe-action"
         type="button"
         disabled={!canPurchase}
         onClick={() => onPurchase(upgrade.id)}
       >
-        {purchased ? 'OWNED' : unlocked ? 'PURCHASE' : 'LOCKED'}
+        {maxed
+          ? `LV ${upgrade.levels.length} OWNED`
+          : unlocked
+            ? `PURCHASE · LV ${ownedLevel + 1}`
+            : 'LOCKED'}
       </button>
     </article>
   );
 }
 
-function formatBlueprintBonus(blueprint: BlueprintDefinition): string {
-  const percent = Math.round(blueprint.bonus.percent * 100);
+function formatBlueprintBonus(bonus: BlueprintBonus): string {
+  const percent = Math.round(bonus.percent * 100);
 
-  switch (blueprint.bonus.kind) {
+  switch (bonus.kind) {
     case 'luck':
-      return `PASSIVE · +${percent}% LUCK`;
-    case 'rollSpeed':
-      return `PASSIVE · +${percent}% ROLL SPEED`;
+      return `+${percent}% LUCK`;
     case 'energyGain':
-      return `PASSIVE · +${percent}% ENERGY`;
-    case 'duplicateEnergy':
-      return `PASSIVE · +${percent}% DUPLICATE ENERGY`;
+      return `+${percent}% ENERGY`;
     case 'starlight':
-      return `PASSIVE · +${percent}% CRUNCH STARLIGHT`;
+      return `+${percent}% CRUNCH STARLIGHT`;
   }
+}
+
+/** `PASSIVE · MID · +10% LUCK` — the whole card payoff in one compact tag. */
+function formatBlueprintTag(blueprint: BlueprintDefinition): string {
+  const payoffs = blueprint.bonuses.map(formatBlueprintBonus).join(' · ');
+  return `PASSIVE · ${blueprint.stage.toUpperCase()} · ${payoffs}`;
 }
 
 function BlueprintCard({
   blueprint,
   state,
-  onCraft,
+  onUnlock,
 }: {
   blueprint: BlueprintDefinition;
   state: SaveState;
-  onCraft: (blueprintId: string) => void;
+  onUnlock: (blueprintId: string) => void;
 }) {
   const unlocked = state.unlockedBlueprints.includes(blueprint.id);
-  const hasIngredients = canMeetRequirements(
-    state.inventory,
-    blueprint.requirements,
-  );
   const canAfford = state.energy >= blueprint.energyCost;
 
   return (
@@ -484,7 +527,7 @@ function BlueprintCard({
     >
       <div className="recipe-card-header">
         <div>
-          <span className="recipe-slot-tag">{formatBlueprintBonus(blueprint)}</span>
+          <span className="recipe-slot-tag">{formatBlueprintTag(blueprint)}</span>
           <h3>{blueprint.name}</h3>
         </div>
         <div className="recipe-bonuses">
@@ -492,22 +535,19 @@ function BlueprintCard({
         </div>
       </div>
       <p className="recipe-description">{blueprint.description}</p>
-      <ul className="recipe-requirements">
-        <RecipeRequirements
-          requirements={blueprint.requirements}
-          inventory={state.inventory}
-        />
-      </ul>
       {unlocked ? (
         <button className="recipe-action recipe-action-equipped" disabled>
-          UNLOCKED
+          UNLOCKED · RESETS ON BIG CRUNCH
         </button>
       ) : (
         <button
           className="recipe-action"
           type="button"
-          disabled={!hasIngredients || !canAfford}
-          onClick={() => onCraft(blueprint.id)}
+          disabled={!canAfford}
+          aria-label={`Unlock ${blueprint.name} for ${formatCompactNumber(
+            blueprint.energyCost,
+          )} Energy`}
+          onClick={() => onUnlock(blueprint.id)}
         >
           UNLOCK
         </button>
@@ -519,39 +559,43 @@ function BlueprintCard({
 export function SynthesisTab({
   state,
   actionError,
-  rigBonuses,
-  cooldownMs,
-  onCraft,
-  onEquip,
   onCraftBooster,
   onBuyBooster,
   onUseBooster,
-  onCraftBlueprint,
+  onUnlockBlueprint,
   onBigCrunch,
   onBuyStarlightUpgrade,
 }: SynthesisTabProps) {
-  const equippedIds = {
-    conduit: state.equippedConduitId,
-    lens: state.equippedLensId,
-  };
   const starlightBonuses = getStarlightBonuses(state);
+  const lifetimeStarlightMultiplier = 1 + state.totalStarlightEarned * 0.02;
+  const ownedStarlightUpgrades = starlightUpgrades
+    .map((upgrade) => ({
+      upgrade,
+      level: getStarlightUpgradeLevel(state, upgrade.id),
+    }))
+    .filter((entry) => entry.level > 0);
   const now = Date.now();
   const readyBoosters = Object.values(state.boosterInventory).reduce(
     (sum, count) => sum + count,
     0,
   );
+  const unlockedBlueprintCount = blueprints.filter((blueprint) =>
+    state.unlockedBlueprints.includes(blueprint.id),
+  ).length;
 
   return (
     <main className="synthesis-stage">
       <header className="synthesis-header">
         <div>
-          <p className="synthesis-eyebrow">CRAFT PERMANENT RIG UPGRADES</p>
+          <p className="synthesis-eyebrow">CRAFT PERMANENT UPGRADES</p>
           <h1>Synthesis</h1>
         </div>
-        <div className="rig-bonus-summary">
-          <span>ACTIVE RIG</span>
-          <strong>{formatLuck(rigBonuses.bonusLuckPercent)} LUCK</strong>
-          <span>{(cooldownMs / 1_000).toFixed(2)} SEC / ROLL</span>
+        <div className="blueprint-summary">
+          <span>PASSIVE BLUEPRINTS</span>
+          <strong>
+            {unlockedBlueprintCount} / {blueprints.length} UNLOCKED
+          </strong>
+          <span>{formatCompactNumber(state.energy)} ENERGY</span>
         </div>
       </header>
 
@@ -560,19 +604,6 @@ export function SynthesisTab({
           {actionError}
         </p>
       )}
-
-      <div className="rig-slots">
-        <EquippedSlot
-          slot="conduit"
-          recipeId={equippedIds.conduit}
-          onEquip={onEquip}
-        />
-        <EquippedSlot
-          slot="lens"
-          recipeId={equippedIds.lens}
-          onEquip={onEquip}
-        />
-      </div>
 
       <div className="recipe-list-heading">
         <div>
@@ -602,8 +633,9 @@ export function SynthesisTab({
         <div>
           <h2>Starlight Upgrades</h2>
           <p>
-            Lifetime Starlight permanently amplifies Luck and Energy; spend
-            Starlight to deepen the effect.
+            Lifetime Starlight permanently amplifies Luck and Energy. Every
+            ladder below is bought one rung at a time; Overdrive shortens the
+            reel itself, up to 4×.
           </p>
         </div>
         <span>✦ {formatCompactNumber(state.starlight)} STARLIGHT</span>
@@ -612,10 +644,30 @@ export function SynthesisTab({
         CURRENT MULTIPLIERS · {starlightBonuses.luckMultiplier.toFixed(2)}× LUCK
         {' · '}
         {starlightBonuses.energyGainMultiplier.toFixed(2)}× ENERGY
+        {' · '}
+        {starlightBonuses.rollSpeedMultiplier}× ROLL SPEED
+        {' ('}
+        {getReelDurationMs(starlightBonuses.rollSpeedMultiplier)} MS REEL)
+      </p>
+      <p className="starlight-multiplier-breakdown">
+        <span>
+          LIFETIME ✦ {formatCompactNumber(state.totalStarlightEarned)} → ×
+          {lifetimeStarlightMultiplier.toFixed(2)}
+        </span>
+        {ownedStarlightUpgrades.length === 0 ? (
+          <span>NO LADDER LEVELS OWNED</span>
+        ) : (
+          ownedStarlightUpgrades.map(({ upgrade, level }) => (
+            <span key={upgrade.id}>
+              {upgrade.name.toUpperCase()} LV {level} ·{' '}
+              {formatOwnedLevelBonus(getOwnedLevelBonus(upgrade, level))}
+            </span>
+          ))
+        )}
       </p>
       <div className="recipe-list">
         {starlightUpgrades.map((upgrade) => (
-          <StarlightUpgradeCard
+          <StarlightLeveledUpgradeCard
             key={upgrade.id}
             upgrade={upgrade}
             state={state}
@@ -628,8 +680,8 @@ export function SynthesisTab({
         <div>
           <h2>Passive Blueprints</h2>
           <p>
-            Permanent multipliers funded by duplicates and Energy. Reset only by
-            a Big Crunch.
+            Four permanent multipliers funded by Energy alone — no Vault items.
+            Reset only by a Big Crunch.
           </p>
         </div>
         <span>
@@ -642,72 +694,11 @@ export function SynthesisTab({
             key={blueprint.id}
             blueprint={blueprint}
             state={state}
-            onCraft={onCraftBlueprint}
+            onUnlock={onUnlockBlueprint}
           />
         ))}
       </div>
 
-      <div className="recipe-list-heading">
-        <div>
-          <h2>Rig Blueprints</h2>
-          <p>Specific finds and tier-wildcard recipes consume their ingredients.</p>
-        </div>
-        <span>{formatCompactNumber(state.energy)} ENERGY</span>
-      </div>
-
-      <div className="recipe-list">
-        {recipes.map((recipe) => {
-          const isCrafted = state.craftedRecipeIds.includes(recipe.id);
-          const isEquipped = equippedIds[recipe.slot] === recipe.id;
-          const canCraft = canCraftRecipe(state.inventory, recipe);
-
-          return (
-            <article className="recipe-card" key={recipe.id}>
-              <div className="recipe-card-header">
-                <div>
-                  <span className="recipe-slot-tag">
-                    {recipe.slot === 'conduit' ? 'CONDUIT' : 'LENS'}
-                  </span>
-                  <h3>{recipe.name}</h3>
-                </div>
-                <div className="recipe-bonuses">
-                  <span>{formatLuck(recipe.bonusLuckPercent)} LUCK</span>
-                  <span>−{recipe.rollCooldownReductionMs} MS</span>
-                </div>
-              </div>
-              <p className="recipe-description">{recipe.description}</p>
-              <ul className="recipe-requirements">
-                <RecipeRequirements
-                  requirements={recipe.requirements}
-                  inventory={state.inventory}
-                />
-              </ul>
-              {isEquipped ? (
-                <button className="recipe-action recipe-action-equipped" disabled>
-                  EQUIPPED
-                </button>
-              ) : isCrafted ? (
-                <button
-                  className="recipe-action"
-                  type="button"
-                  onClick={() => onEquip(recipe.slot, recipe.id)}
-                >
-                  EQUIP {recipe.slot.toUpperCase()}
-                </button>
-              ) : (
-                <button
-                  className="recipe-action"
-                  type="button"
-                  disabled={!canCraft}
-                  onClick={() => onCraft(recipe.id)}
-                >
-                  CRAFT
-                </button>
-              )}
-            </article>
-          );
-        })}
-      </div>
     </main>
   );
 }

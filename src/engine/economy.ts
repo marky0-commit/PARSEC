@@ -43,9 +43,7 @@ export function getEnergyContext(
   return {
     starlightMultiplier: getStarlightBonuses(state).energyGainMultiplier,
     bonusPercent:
-      blueprintBonuses.energyGainPercent +
-      blueprintBonuses.duplicateEnergyPercent +
-      boosterBonuses.bonusEnergyPercent,
+      blueprintBonuses.energyGainPercent + boosterBonuses.bonusEnergyPercent,
   };
 }
 

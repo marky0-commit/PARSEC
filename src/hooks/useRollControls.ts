@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
-import { getReelDurationMs } from '../engine/reel';
 
 export interface RollControlsOptions {
   onRoll: () => void;
   cooldownMs: number;
+  /** Strip length for the current reel speed (2000 / 1000 / 667 / 500 ms). */
+  reelMs: number;
   autoRoll: boolean;
-  fastRoll: boolean;
 }
 
 export interface RollControls {
@@ -32,23 +32,27 @@ function clearHandle(handle: MutableRefObject<number | undefined>): void {
 /**
  * Roll pacing loop.
  *
- * - `cooldownMs` is still the single rate limit (see `engine/rollSpeed.ts`), so
- *   boosters/rigs/milestones and the offline-progress maths are unchanged.
+ * - `cooldownMs` is the whole cycle (see `engine/rollSpeed.ts`): one reel plus a
+ *   clean read beat, already clamped so a gate can never be shorter than the
+ *   spin. There is no mode factor — manual and AUTO share the exact same pacing,
+ *   so AUTO cannot rush the reel or stack sounds.
  * - Taps are never swallowed: a tap while cooling arms a one-deep queue that
  *   fires the instant the gate reopens. Mashing therefore cannot beat the
  *   cooldown, but every tap gets an immediate visual acknowledgement.
- * - The reel duration comes from `getReelDurationMs`, which guarantees the strip
- *   lands before the gate reopens, so `rolling` is always false again by then.
+ * - `reelMs` is handed in from the same `getRollTiming` result as `cooldownMs`
+ *   (the endgame Starlight Overdrive ladder can shorten it to 500 ms), and the
+ *   gate is never shorter than `reelMs + 120 ms`, so `rolling` is always false
+ *   again before the gate reopens.
  * - Auto-roll waits for the real remaining gate instead of firing on a blind
  *   interval, so a throttled/late timer can never skip an iteration, and it
  *   pauses while the app is hidden instead of bursting rolls on return.
- * - Strictly O(1): three timers, three refs, no arrays and no per-frame work.
+ * - Strictly O(1): three timers, four refs, no arrays and no per-frame work.
  */
 export function useRollControls({
   onRoll,
   cooldownMs,
+  reelMs,
   autoRoll,
-  fastRoll,
 }: RollControlsOptions): RollControls {
   const [coolingDown, setCoolingDown] = useState(false);
   const [rolling, setRolling] = useState(false);
@@ -56,8 +60,8 @@ export function useRollControls({
 
   const rollRef = useRef(onRoll);
   const cooldownMsRef = useRef(cooldownMs);
+  const reelMsRef = useRef(reelMs);
   const autoRollRef = useRef(autoRoll);
-  const fastRollRef = useRef(fastRoll);
   const coolingRef = useRef(false);
   const queuedRef = useRef(false);
   const lastRollAtRef = useRef(0);
@@ -70,8 +74,8 @@ export function useRollControls({
   }, [onRoll]);
 
   cooldownMsRef.current = cooldownMs;
+  reelMsRef.current = reelMs;
   autoRollRef.current = autoRoll;
-  fastRollRef.current = fastRoll;
 
   const beginRoll = useCallback((): void => {
     if (coolingRef.current) {
@@ -86,11 +90,11 @@ export function useRollControls({
     setQueued(false);
     setCoolingDown(true);
 
-    const reelMs = getReelDurationMs({
-      autoRoll: autoRollRef.current,
-      fastRoll: fastRollRef.current,
-      cooldownMs: cooldownMsRef.current,
-    });
+    // Read the gate and the strip length at roll time (not at mount), so a
+    // booster that starts/expires mid-loop — or an Overdrive level bought
+    // mid-loop — applies to the very next spin without a remount.
+    const gateMs = cooldownMsRef.current;
+    const reelMs = reelMsRef.current;
 
     clearHandle(reelTimer);
     if (reelMs > 0) {
@@ -114,7 +118,7 @@ export function useRollControls({
         setQueued(false);
         beginRoll();
       }
-    }, cooldownMsRef.current);
+    }, gateMs);
   }, []);
 
   const triggerRoll = useCallback(() => {
@@ -136,7 +140,11 @@ export function useRollControls({
       return;
     }
 
-    const remaining = lastRollAtRef.current + cooldownMsRef.current - Date.now();
+    // AUTO waits for the real remaining gate — the very same one a hand-played
+    // roll uses — so the loop lands, lets the reveal ring out, and only then
+    // starts the next spin. It can never rush the reel or stack sounds.
+    const gateMs = cooldownMsRef.current;
+    const remaining = lastRollAtRef.current + gateMs - Date.now();
     if (remaining > 0) {
       autoTimer.current = window.setTimeout(
         scheduleAutoTick,
@@ -150,7 +158,7 @@ export function useRollControls({
     // re-syncs with the gate instead of drifting or dropping an iteration.
     const nextIn = Math.max(
       TIMER_SLOP_MS,
-      lastRollAtRef.current + cooldownMsRef.current - Date.now(),
+      lastRollAtRef.current + gateMs - Date.now(),
     );
     autoTimer.current = window.setTimeout(
       scheduleAutoTick,

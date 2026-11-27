@@ -43,31 +43,31 @@ export interface BoosterRecipe {
 }
 
 /**
- * One permanent passive bonus per Blueprint. Blueprints are crafted once,
- * stored in `unlockedBlueprints`, and aggregated into a cached multiplier
- * bundle so no per-tick loop ever walks the catalog.
+ * One permanent passive bonus per Blueprint. Blueprints are unlocked once with
+ * Energy, stored in `unlockedBlueprints`, and aggregated into a cached
+ * multiplier bundle so no per-tick loop ever walks the catalog.
  */
 export type BlueprintBonus =
   | { kind: 'luck'; percent: number }
-  | { kind: 'rollSpeed'; percent: number }
   | { kind: 'energyGain'; percent: number }
-  | { kind: 'duplicateEnergy'; percent: number }
   | { kind: 'starlight'; percent: number };
+
+/** Progression band the Blueprint is priced for (UI + docs only). */
+export type BlueprintStage = 'early' | 'mid' | 'late' | 'endgame';
 
 export interface BlueprintDefinition {
   id: string;
   name: string;
   description: string;
-  requirements: RigRecipeRequirements;
+  stage: BlueprintStage;
+  /** Energy is the only gate — no Vault items are ever consumed. */
   energyCost: number;
-  bonus: BlueprintBonus;
+  bonuses: readonly BlueprintBonus[];
 }
 
 export interface BlueprintBonuses {
   bonusLuckPercent: number;
-  bonusRollSpeedPercent: number;
   energyGainPercent: number;
-  duplicateEnergyPercent: number;
   starlightPercent: number;
 }
 
@@ -117,19 +117,53 @@ export interface MilestoneStatus extends MilestoneDefinition {
   unlocked: boolean;
 }
 
-export interface StarlightUpgrade {
+/**
+ * One rung of a leveled Starlight upgrade. Rungs are bought strictly in order,
+ * so `levels[n]` is only reachable with `n` levels already owned.
+ *
+ * A rung may hold any mix of the two multiplicative percentage bonuses and an
+ * absolute reel speed multiplier:
+ * - Starlight Lens / Nebular Reservoir / Cosmic Convergence set the percentage
+ *   fields and leave `rollSpeedMultiplier` at `1` (the baseline).
+ * - Starlight Overdrive sets `rollSpeedMultiplier` (2, 3, 4) and leaves both
+ *   percentage bonuses at `0`.
+ */
+export interface StarlightUpgradeLevel {
+  /** Starlight spent from the bank to reach this level. */
+  cost: number;
+  /** Lifetime Starlight that must have been earned before buying it. */
+  unlockAtTotalStarlight: number;
+  /** Big Crunches that must be completed before buying it (`0` = none). */
+  requiredBigCrunches: number;
+  /** Multiplicative Luck bonus of this rung (`0.06` = ×1.06). */
+  luckMultiplierBonus: number;
+  /** Multiplicative Energy-gain bonus of this rung (`0.06` = ×1.06). */
+  energyGainMultiplierBonus: number;
+  /** Reel speed multiplier this rung holds (1 = the 2 s v1.0.0 baseline). */
+  rollSpeedMultiplier: number;
+}
+
+/**
+ * A leveled Starlight upgrade. `levels` is ordered: index 0 is level 1. The
+ * purchase path in `engine/starlight.ts` is the only writer of the owned level,
+ * and `SaveState.starlightUpgradeLevels` only ever stores integer levels inside
+ * `0..levels.length`.
+ */
+export interface StarlightLeveledUpgrade {
+  kind: 'leveled';
   id: string;
   name: string;
   description: string;
-  cost: number;
-  unlockAtTotalStarlight: number;
-  luckMultiplierBonus: number;
-  energyGainMultiplierBonus: number;
+  levels: readonly StarlightUpgradeLevel[];
 }
+
+export type StarlightUpgrade = StarlightLeveledUpgrade;
 
 export interface StarlightBonuses {
   luckMultiplier: number;
   energyGainMultiplier: number;
+  /** 1 = the 2 s baseline reel; 2-4 come from the endgame Overdrive upgrade. */
+  rollSpeedMultiplier: number;
 }
 
 export interface BigCrunchPreview {
@@ -137,7 +171,21 @@ export interface BigCrunchPreview {
   energySacrificed: number;
   itemCountSacrificed: number;
   weightedItemValue: number;
+  /**
+   * What the Crunch actually consumes: Energy plus the tier-weighted item value.
+   * The payout is derived from this, so an empty vault is worth exactly 0.
+   */
+  sacrificeValue: number;
   starlightGained: number;
+  /**
+   * Smallest `sacrificeValue` that pays at least 1 Starlight at the current
+   * highest tier rank and Starlight multiplier. Shown as the Crunch requirement.
+   */
+  requiredSacrificeValue: number;
+  /** Tier 5 (Cosmic Horizon) discovered — the Crunch itself is unlocked. */
+  unlocked: boolean;
+  /** Unlocked *and* worth at least 1 Starlight: the only state that may fire. */
+  eligible: boolean;
 }
 
 export interface CosmicItem {
@@ -172,27 +220,6 @@ export interface TierBucket {
   items: readonly CosmicItem[];
 }
 
-export type RigRecipeRequirements =
-  | {
-      kind: 'specific';
-      items: Readonly<Record<string, number>>;
-    }
-  | {
-      kind: 'tier';
-      tierId: TierId;
-      count: number;
-    };
-
-export interface RigRecipe {
-  id: string;
-  name: string;
-  description: string;
-  slot: 'conduit' | 'lens';
-  requirements: RigRecipeRequirements;
-  bonusLuckPercent: number;
-  rollCooldownReductionMs: number;
-}
-
 export interface RollRecord {
   itemId: string;
   rollCount: number;
@@ -209,9 +236,6 @@ export interface SaveState {
   autoSalvageThreshold: SalvageThreshold;
   lastRoll: RollRecord | null;
   vaultCapacity: number;
-  craftedRecipeIds: string[];
-  equippedConduitId: string | null;
-  equippedLensId: string | null;
   pityRollsSinceTier2Plus: number;
   pityRollsSinceTier3Plus: number;
   boosterInventory: Record<BoosterId, number>;
@@ -228,7 +252,18 @@ export interface SaveState {
   bigCrunchCount: number;
   starlight: number;
   totalStarlightEarned: number;
+  /**
+   * Legacy one-shot purchases: Starlight Lens, Nebular Reservoir and Cosmic
+   * Convergence before they became leveled ladders. `normalizeSaveState` folds
+   * each entry into level 1 of the matching ladder and empties this list, so new
+   * saves never write it. Kept in the type so old backups still validate.
+   */
   starlightUpgradeIds: string[];
+  /**
+   * Owned level per leveled upgrade id (`0`/absent = not bought). The only
+   * source of truth for every Starlight ladder, Overdrive included.
+   */
+  starlightUpgradeLevels: Record<string, number>;
 }
 
 export interface RollOutcome {

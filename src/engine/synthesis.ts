@@ -1,5 +1,5 @@
 import { tierBuckets } from '../data';
-import type { RigRecipe, RigRecipeRequirements, TierId } from '../types';
+import type { TierId } from '../types';
 
 export function getTierInventoryCount(
   inventory: Readonly<Record<string, number>>,
@@ -71,83 +71,4 @@ export function consumeTierPoolItems(
   }
 
   return null;
-}
-
-export function canMeetRequirements(
-  inventory: Readonly<Record<string, number>>,
-  requirements: RigRecipeRequirements,
-): boolean {
-  if (requirements.kind === 'specific') {
-    return Object.entries(requirements.items).every(
-      ([itemId, required]) => (inventory[itemId] ?? 0) >= required,
-    );
-  }
-
-  return (
-    getTierInventoryCount(inventory, requirements.tierId) >= requirements.count
-  );
-}
-
-export function consumeRequirements(
-  inventory: Readonly<Record<string, number>>,
-  requirements: RigRecipeRequirements,
-): Record<string, number> | null {
-  if (!canMeetRequirements(inventory, requirements)) {
-    return null;
-  }
-
-  const nextInventory = { ...inventory };
-
-  function consume(itemId: string, count: number): void {
-    const remaining = (nextInventory[itemId] ?? 0) - count;
-    if (remaining > 0) {
-      nextInventory[itemId] = remaining;
-    } else {
-      delete nextInventory[itemId];
-    }
-  }
-
-  if (requirements.kind === 'specific') {
-    for (const [itemId, count] of Object.entries(requirements.items)) {
-      consume(itemId, count);
-    }
-    return nextInventory;
-  }
-
-  const { tierId, count } = requirements;
-  let remaining = count;
-  const bucket = tierBuckets.find(({ tier }) => tier.id === tierId);
-  if (!bucket) {
-    return null;
-  }
-
-  for (const item of bucket.items) {
-    const available = nextInventory[item.id] ?? 0;
-    if (available === 0) {
-      continue;
-    }
-
-    const used = Math.min(available, remaining);
-    consume(item.id, used);
-    remaining -= used;
-    if (remaining === 0) {
-      break;
-    }
-  }
-
-  return remaining === 0 ? nextInventory : null;
-}
-
-export function canCraftRecipe(
-  inventory: Readonly<Record<string, number>>,
-  recipe: RigRecipe,
-): boolean {
-  return canMeetRequirements(inventory, recipe.requirements);
-}
-
-export function consumeRecipeItems(
-  inventory: Readonly<Record<string, number>>,
-  recipe: RigRecipe,
-): Record<string, number> | null {
-  return consumeRequirements(inventory, recipe.requirements);
 }

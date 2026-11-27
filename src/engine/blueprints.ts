@@ -1,20 +1,16 @@
 import { getBlueprint } from '../data/blueprints';
 import { formatCompactNumber } from './format';
-import { consumeRequirements } from './synthesis';
-import { buildDuplicateCounts } from './vault';
 import type { BlueprintBonuses, SaveState } from '../types';
 
 const EMPTY_BLUEPRINT_BONUSES: BlueprintBonuses = {
   bonusLuckPercent: 0,
-  bonusRollSpeedPercent: 0,
   energyGainPercent: 0,
-  duplicateEnergyPercent: 0,
   starlightPercent: 0,
 };
 
 /**
  * Cache keyed by the unlocked Blueprint id set. A completed Blueprint changes
- * the key, so the aggregate is only recomputed when one is crafted (or cleared
+ * the key, so the aggregate is only recomputed when one is unlocked (or cleared
  * by Big Crunch) — never during a roll, tick or frame.
  */
 const bonusCache = new Map<string, BlueprintBonuses>();
@@ -41,22 +37,18 @@ export function getBlueprintBonuses(
       continue;
     }
 
-    switch (blueprint.bonus.kind) {
-      case 'luck':
-        bonuses.bonusLuckPercent += blueprint.bonus.percent;
-        break;
-      case 'rollSpeed':
-        bonuses.bonusRollSpeedPercent += blueprint.bonus.percent;
-        break;
-      case 'energyGain':
-        bonuses.energyGainPercent += blueprint.bonus.percent;
-        break;
-      case 'duplicateEnergy':
-        bonuses.duplicateEnergyPercent += blueprint.bonus.percent;
-        break;
-      case 'starlight':
-        bonuses.starlightPercent += blueprint.bonus.percent;
-        break;
+    for (const bonus of blueprint.bonuses) {
+      switch (bonus.kind) {
+        case 'luck':
+          bonuses.bonusLuckPercent += bonus.percent;
+          break;
+        case 'energyGain':
+          bonuses.energyGainPercent += bonus.percent;
+          break;
+        case 'starlight':
+          bonuses.starlightPercent += bonus.percent;
+          break;
+      }
     }
   }
 
@@ -69,10 +61,17 @@ export function getBlueprintBonuses(
 }
 
 /**
- * Crafts a Blueprint exactly once. Ingredients and Energy are consumed, and the
- * `duplicateCounts` mirror is rebuilt because ingredient stacks shrink.
+ * Unlocks a Blueprint exactly once, paid for with Energy alone.
+ *
+ * There is deliberately no ingredient step: no common or tier-wildcard item can
+ * gate a passive, so a high-Luck endgame run can never be blocked by a missing
+ * Earth drop. The price is re-validated here rather than trusted from the data
+ * file — a non-integer or negative cost, a non-safe Energy balance or a
+ * duplicate unlock all throw before any state is written, so a failed unlock is
+ * atomic. The unlock list is cleared by `performBigCrunch`, never by anything
+ * else.
  */
-export function craftBlueprint(
+export function unlockBlueprint(
   state: SaveState,
   blueprintId: string,
 ): SaveState {
@@ -83,21 +82,23 @@ export function craftBlueprint(
   if (state.unlockedBlueprints.includes(blueprintId)) {
     throw new Error(`${blueprint.name} has already been unlocked.`);
   }
-  if (state.energy < blueprint.energyCost) {
+  if (
+    !Number.isSafeInteger(blueprint.energyCost) ||
+    blueprint.energyCost <= 0
+  ) {
+    throw new Error(`${blueprint.name} has an invalid Energy cost.`);
+  }
+  if (
+    !Number.isSafeInteger(state.energy) ||
+    state.energy < blueprint.energyCost
+  ) {
     throw new Error(
       `${blueprint.name} requires ${formatCompactNumber(blueprint.energyCost)} Energy.`,
     );
   }
 
-  const inventory = consumeRequirements(state.inventory, blueprint.requirements);
-  if (!inventory) {
-    throw new Error(`Not enough items to unlock ${blueprint.name}.`);
-  }
-
   return {
     ...state,
-    inventory,
-    duplicateCounts: buildDuplicateCounts(inventory),
     energy: state.energy - blueprint.energyCost,
     unlockedBlueprints: [...state.unlockedBlueprints, blueprintId],
   };

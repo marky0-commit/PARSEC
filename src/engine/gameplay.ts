@@ -1,5 +1,4 @@
 import { tiers } from '../data';
-import { getEquippedRigBonuses } from '../data/recipes';
 import {
   getMilestoneBonuses,
   unlockEligibleMilestones,
@@ -35,7 +34,6 @@ export function applyRollToSave(
   random: () => number = Math.random,
   anomalyMultipliers: Partial<Record<TierId, number>> = {},
 ): AppliedRoll {
-  const rigBonuses = getEquippedRigBonuses(state);
   const boosterBonuses = getActiveBoosterBonuses(state.activeBoosters, now);
   const blueprintBonuses = getBlueprintBonuses(state.unlockedBlueprints);
   const milestoneBonuses = getMilestoneBonuses(state);
@@ -45,7 +43,6 @@ export function applyRollToSave(
       ...state,
       bonusLuckPercent:
         state.bonusLuckPercent +
-        rigBonuses.bonusLuckPercent +
         boosterBonuses.bonusLuckPercent +
         blueprintBonuses.bonusLuckPercent +
         milestoneBonuses.bonusLuckPercent,

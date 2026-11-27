@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { tiers } from '../data';
 import { getMilestoneVaultSlots } from '../data/milestones';
 import { formatCompactNumber, formatExactNumber } from '../engine/format';
-import { getItemSalvageWarnings } from '../engine/recipeUsage';
 import { getVaultExpansion, getVaultExpansionLevel } from '../engine/vault';
 import {
   buildVaultView,
@@ -85,12 +84,6 @@ export function VaultTab({
     ? (view.entries.find((entry) => entry.item.id === confirmingSalvageId) ??
       null)
     : null;
-  const salvageWarnings = useMemo(
-    () =>
-      salvageEntry ? getItemSalvageWarnings(salvageEntry.item.id, state) : [],
-    [salvageEntry, state],
-  );
-
   function handleSortPill(mode: VaultSortMode) {
     if (mode === preferences.mode) {
       onSortChange({
@@ -334,11 +327,6 @@ export function VaultTab({
               ? The stack leaves the Vault and frees its slot, but the Codex
               keeps the discovery.
             </p>
-            {salvageWarnings.map((warning) => (
-              <p className="vault-salvage-warning" key={warning}>
-                {warning}
-              </p>
-            ))}
           </div>
           <div className="vault-convert-all-actions">
             <button

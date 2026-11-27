@@ -31,8 +31,32 @@ const BOOSTER_IDS: readonly BoosterId[] = boosterRecipes.map(
 const BOOSTER_ID_SET = new Set<string>(BOOSTER_IDS);
 const TIER_IDS: readonly TierId[] = tiers.map((tier) => tier.id);
 const MILESTONE_IDS = new Set(milestones.map((milestone) => milestone.id));
-const STARLIGHT_UPGRADE_IDS = new Set(
-  starlightUpgrades.map((upgrade) => upgrade.id),
+/**
+ * Legacy one-shot ids. These three upgrades used to be `starlightUpgradeIds`
+ * entries; they are now leveled ladders, so the id list is accepted on load only
+ * so old saves validate before `migrateLegacyStarlightUpgrades` folds each entry
+ * into the matching rung.
+ */
+const LEGACY_STARLIGHT_UPGRADE_IDS = new Set([
+  'starlight-lens',
+  'nebular-reservoir',
+  'cosmic-convergence',
+]);
+/**
+ * Rung that preserves the value of a legacy one-shot purchase: the old +25% Lens
+ * and Reservoir land on level 4 (×1.06^4 = ×1.2617) and the old +50% Cosmic
+ * Convergence on level 8, its cap (×1.05^8 = ×1.4775). A returning player keeps
+ * the strength they paid for instead of being reset to level 1, and the next
+ * purchase simply continues from that rung.
+ */
+const LEGACY_STARLIGHT_UPGRADE_LEVELS: Readonly<Record<string, number>> = {
+  'starlight-lens': 4,
+  'nebular-reservoir': 4,
+  'cosmic-convergence': 8,
+};
+/** Every leveled Starlight upgrade: id -> how many rungs the data defines. */
+const STARLIGHT_UPGRADE_MAX_LEVELS = new Map<string, number>(
+  starlightUpgrades.map((upgrade) => [upgrade.id, upgrade.levels.length]),
 );
 let saveTimer: number | undefined;
 let pendingState: SaveState | undefined;
@@ -55,9 +79,6 @@ export function createInitialSaveState(): SaveState {
     autoSalvageThreshold: 'off',
     lastRoll: null,
     vaultCapacity: INITIAL_VAULT_CAPACITY,
-    craftedRecipeIds: [],
-    equippedConduitId: null,
-    equippedLensId: null,
     pityRollsSinceTier2Plus: 0,
     pityRollsSinceTier3Plus: 0,
     boosterInventory: createEmptyBoosterInventory(),
@@ -79,6 +100,7 @@ export function createInitialSaveState(): SaveState {
     starlight: 0,
     totalStarlightEarned: 0,
     starlightUpgradeIds: [],
+    starlightUpgradeLevels: {},
   };
 }
 
@@ -101,6 +123,30 @@ function isDiscoveredItems(value: unknown): value is Record<string, true> {
 
 function isBoosterId(value: string): value is BoosterId {
   return BOOSTER_ID_SET.has(value);
+}
+
+/**
+ * Leveled-upgrade record: known ids only, and every level an integer inside
+ * `0..maxLevel`. `0` is legal (it means "not bought yet"), so a reset can keep
+ * the key without granting a rung.
+ */
+function isStarlightUpgradeLevels(
+  value: unknown,
+): value is Record<string, number> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+
+  return Object.entries(value).every(([upgradeId, level]) => {
+    const maxLevel = STARLIGHT_UPGRADE_MAX_LEVELS.get(upgradeId);
+    return (
+      maxLevel !== undefined &&
+      typeof level === 'number' &&
+      Number.isSafeInteger(level) &&
+      level >= 0 &&
+      level <= maxLevel
+    );
+  });
 }
 
 function isBoosterInventory(
@@ -184,12 +230,12 @@ function isTierDiscoveryCounts(value: unknown): value is TierDiscoveryCounts {
   );
 }
 
+function isUniqueStringArray(value: unknown): value is string[] {
+  return isStringArray(value) && new Set(value).size === value.length;
+}
+
 function isKnownIdArray(value: unknown, ids: ReadonlySet<string>): value is string[] {
-  return (
-    isStringArray(value) &&
-    value.every((id) => ids.has(id)) &&
-    new Set(value).size === value.length
-  );
+  return isUniqueStringArray(value) && value.every((id) => ids.has(id));
 }
 
 function isValidSaveState(value: unknown): value is SaveState {
@@ -222,14 +268,6 @@ function isValidSaveState(value: unknown): value is SaveState {
       (!Number.isSafeInteger(state.vaultCapacity) ||
         (state.vaultCapacity ?? 0) < 1 ||
         (state.vaultCapacity ?? 0) > MAX_VAULT_CAPACITY)) ||
-    (state.craftedRecipeIds !== undefined &&
-      !isStringArray(state.craftedRecipeIds)) ||
-    (state.equippedConduitId !== undefined &&
-      state.equippedConduitId !== null &&
-      typeof state.equippedConduitId !== 'string') ||
-    (state.equippedLensId !== undefined &&
-      state.equippedLensId !== null &&
-      typeof state.equippedLensId !== 'string') ||
     (state.pityRollsSinceTier2Plus !== undefined &&
       (!Number.isSafeInteger(state.pityRollsSinceTier2Plus) ||
         (state.pityRollsSinceTier2Plus ?? -1) < 0 ||
@@ -242,8 +280,11 @@ function isValidSaveState(value: unknown): value is SaveState {
       !isBoosterInventory(state.boosterInventory)) ||
     (state.activeBoosters !== undefined &&
       !isActiveBoosters(state.activeBoosters)) ||
+    // Shape only: a save written by the retired Rig Blueprint catalog is
+    // filtered to the live ids in `normalizeSaveState` instead of failing the
+    // whole load.
     (state.unlockedBlueprints !== undefined &&
-      !isKnownIdArray(state.unlockedBlueprints, blueprintIds)) ||
+      !isUniqueStringArray(state.unlockedBlueprints)) ||
     (state.unviewedItemIds !== undefined &&
       !isStringArray(state.unviewedItemIds)) ||
     (state.lastSavedTimestamp !== undefined &&
@@ -262,7 +303,9 @@ function isValidSaveState(value: unknown): value is SaveState {
         (state.totalStarlightEarned ?? -1) < 0 ||
         (state.totalStarlightEarned ?? 0) < (state.starlight ?? 0))) ||
     (state.starlightUpgradeIds !== undefined &&
-      !isKnownIdArray(state.starlightUpgradeIds, STARLIGHT_UPGRADE_IDS))
+      !isKnownIdArray(state.starlightUpgradeIds, LEGACY_STARLIGHT_UPGRADE_IDS)) ||
+    (state.starlightUpgradeLevels !== undefined &&
+      !isStarlightUpgradeLevels(state.starlightUpgradeLevels))
   ) {
     return false;
   }
@@ -415,10 +458,62 @@ function remapLegacyItemIds<T>(
   return remapped ?? (record as Record<string, T>);
 }
 
+/**
+ * Folds the pre-leveled one-shot purchases into their ladders at the rung that
+ * preserves their old value (see `LEGACY_STARLIGHT_UPGRADE_LEVELS`). A stored
+ * level at or above the granted rung is kept untouched, and the legacy list is
+ * cleared so `starlightUpgradeLevels` is the only source of truth from here on.
+ */
+function migrateLegacyStarlightUpgrades(
+  parsed: Pick<SaveState, 'starlightUpgradeIds' | 'starlightUpgradeLevels'>,
+): Pick<SaveState, 'starlightUpgradeIds' | 'starlightUpgradeLevels'> {
+  const levels: Record<string, number> = {
+    ...(parsed.starlightUpgradeLevels ?? {}),
+  };
+
+  for (const upgradeId of parsed.starlightUpgradeIds ?? []) {
+    const maxLevel = STARLIGHT_UPGRADE_MAX_LEVELS.get(upgradeId);
+    const grantedLevel = LEGACY_STARLIGHT_UPGRADE_LEVELS[upgradeId];
+    if (maxLevel === undefined || grantedLevel === undefined) {
+      continue;
+    }
+
+    const current = levels[upgradeId];
+    if (!Number.isSafeInteger(current) || current < grantedLevel) {
+      levels[upgradeId] = Math.min(grantedLevel, maxLevel);
+    }
+  }
+
+  return { starlightUpgradeIds: [], starlightUpgradeLevels: levels };
+}
+
+/**
+ * Fields written by the retired Conduit / Lens rig system. Old saves and
+ * backups still carry them, so they are accepted by the validator and then
+ * dropped here: the blueprints that replaced them are Energy-only, and no
+ * crafted/equipped recipe id has any meaning in v1.0.0.
+ */
+type LegacyRigFields = {
+  craftedRecipeIds?: unknown;
+  equippedConduitId?: unknown;
+  equippedLensId?: unknown;
+};
+
+function stripLegacyRigFields(parsed: SaveState & LegacyRigFields): SaveState {
+  const {
+    craftedRecipeIds: _craftedRecipeIds,
+    equippedConduitId: _equippedConduitId,
+    equippedLensId: _equippedLensId,
+    ...state
+  } = parsed;
+  return state;
+}
+
 function normalizeSaveState(
   parsed: SaveState,
   now: number,
 ): SaveState {
+  const legacyFree = stripLegacyRigFields(parsed);
   const inventory = remapLegacyItemIds(
     parsed.inventory,
     (existing, incoming) => (existing ?? 0) + incoming,
@@ -432,23 +527,25 @@ function normalizeSaveState(
       ),
     () => true,
   );
+  const starlightUpgradesState = migrateLegacyStarlightUpgrades(parsed);
 
   const normalized: SaveState = {
-    ...parsed,
+    ...legacyFree,
     inventory,
     discoveredItems,
     vaultCapacity: clampVaultCapacity(
       parsed.vaultCapacity ?? INITIAL_VAULT_CAPACITY,
     ),
-    craftedRecipeIds: parsed.craftedRecipeIds ?? [],
-    equippedConduitId: parsed.equippedConduitId ?? null,
-    equippedLensId: parsed.equippedLensId ?? null,
     pityRollsSinceTier2Plus: parsed.pityRollsSinceTier2Plus ?? 0,
     pityRollsSinceTier3Plus: parsed.pityRollsSinceTier3Plus ?? 0,
     boosterInventory: normalizeBoosterInventory(parsed.boosterInventory),
     activeBoosters: normalizeActiveBoosters(parsed.activeBoosters),
     duplicateCounts: buildDuplicateCounts(inventory),
-    unlockedBlueprints: parsed.unlockedBlueprints ?? [],
+    // Retired Rig Blueprint ids are ignored rather than invalidating the save;
+    // the four Energy passives are the only ids v1.0.0 can write.
+    unlockedBlueprints: (legacyFree.unlockedBlueprints ?? []).filter((id) =>
+      blueprintIds.has(id),
+    ),
     unviewedItemIds: normalizeUnviewedItemIds(
       parsed.unviewedItemIds?.map(resolveLegacyItemId),
       discoveredItems,
@@ -466,7 +563,8 @@ function normalizeSaveState(
     starlight: parsed.starlight ?? 0,
     totalStarlightEarned:
       parsed.totalStarlightEarned ?? parsed.starlight ?? 0,
-    starlightUpgradeIds: parsed.starlightUpgradeIds ?? [],
+    starlightUpgradeIds: starlightUpgradesState.starlightUpgradeIds,
+    starlightUpgradeLevels: starlightUpgradesState.starlightUpgradeLevels,
   };
   return unlockEligibleMilestones(normalized);
 }

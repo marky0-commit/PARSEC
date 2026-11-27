@@ -1,72 +1,64 @@
 import type { BlueprintDefinition } from '../types';
 
 /**
- * Permanent passive Blueprints. Each one consumes a fixed ingredient set plus
- * Energy and then lives in `SaveState.unlockedBlueprints` until a Big Crunch.
- * The bonuses are summed once per craft (see `engine/blueprints.ts`) so the
- * roll loop only ever reads a cached aggregate.
+ * Four permanent passive Blueprints, unlocked once per run with **Energy only**.
+ *
+ * v1.0.0 balance ladder — no Vault item ever gates a Blueprint:
+ * - Flux Harvester (early, 250 E) pays +12% Energy gain, the smallest useful
+ *   push while duplicate conversions are still cheap.
+ * - Probability Stabilizer (mid, 1,250 E) pays +10% Luck.
+ * - Resonance Condenser (late, 5,000 E) pays +5% Luck and +5% Energy, kept
+ *   deliberately below a single maxed Starlight ladder.
+ * - Singularity Horizon Matrix (endgame, 20,000 E) pays +8% Big Crunch
+ *   Starlight and still faces the zero-progress Crunch guard.
+ *
+ * Aggregate for all four: +15% Luck, +17% Energy, +8% Crunch Starlight, for
+ * 26,500 Energy. Nothing here touches the reel or the roll gate. Unlocks live
+ * in `SaveState.unlockedBlueprints` and are cleared by a Big Crunch, so the
+ * passives are permanent only for the current run.
+ *
+ * The bonuses are summed once per unlock set (see `engine/blueprints.ts`) so
+ * the roll loop only ever reads a cached aggregate.
  */
 export const blueprints: readonly BlueprintDefinition[] = [
   {
-    id: 'signal-amplifier',
-    name: 'Signal Amplifier',
+    id: 'flux-harvester',
+    name: 'Flux Harvester',
     description:
-      'A tuned receiver lattice that permanently adds +8% Luck to every roll.',
-    requirements: { kind: 'tier', tierId: 'earth', count: 25 },
-    energyCost: 100,
-    bonus: { kind: 'luck', percent: 0.08 },
+      'Draws a little more out of every salvage, adding +12% Energy from duplicate conversion and auto-salvage for this run.',
+    stage: 'early',
+    energyCost: 250,
+    bonuses: [{ kind: 'energyGain', percent: 0.12 }],
   },
   {
-    id: 'chrono-drive',
-    name: 'Chrono Drive',
+    id: 'probability-stabilizer',
+    name: 'Probability Stabilizer',
     description:
-      'Re-times the observation clock, permanently reducing roll cooldown by 12%.',
-    requirements: { kind: 'tier', tierId: 'solar', count: 25 },
-    energyCost: 400,
-    bonus: { kind: 'rollSpeed', percent: 0.12 },
+      'Holds the observation band steady, adding +10% Luck to every roll for this run.',
+    stage: 'mid',
+    energyCost: 1_250,
+    bonuses: [{ kind: 'luck', percent: 0.1 }],
   },
   {
-    id: 'duplicate-siphon',
-    name: 'Duplicate Siphon',
+    id: 'resonance-condenser',
+    name: 'Resonance Condenser',
     description:
-      'Splits repeat finds on the way in, permanently adding +25% duplicate Energy.',
-    requirements: { kind: 'tier', tierId: 'galaxy', count: 30 },
-    energyCost: 500,
-    bonus: { kind: 'duplicateEnergy', percent: 0.25 },
+      'Condenses duplicate signal into both stats, adding +5% Luck and +5% Energy gain for this run — weaker than a maxed Starlight ladder by design.',
+    stage: 'late',
+    energyCost: 5_000,
+    bonuses: [
+      { kind: 'luck', percent: 0.05 },
+      { kind: 'energyGain', percent: 0.05 },
+    ],
   },
   {
-    id: 'stellar-tap',
-    name: 'Stellar Tap',
+    id: 'singularity-horizon-matrix',
+    name: 'Singularity Horizon Matrix',
     description:
-      'Taps stellar plasma into the reserve, permanently adding +20% to all Energy gains.',
-    requirements: {
-      kind: 'specific',
-      items: {
-        'solar-europa-subsurface-ocean': 1,
-        'solar-titan-methane-lakes': 1,
-        'earth-quartz-crystal': 3,
-      },
-    },
-    energyCost: 750,
-    bonus: { kind: 'energyGain', percent: 0.2 },
-  },
-  {
-    id: 'luck-lattice',
-    name: 'Luck Lattice',
-    description:
-      'An extragalactic interference pattern that permanently adds +18% Luck.',
-    requirements: { kind: 'tier', tierId: 'extragalactic', count: 8 },
-    energyCost: 1_200,
-    bonus: { kind: 'luck', percent: 0.18 },
-  },
-  {
-    id: 'crunch-prism',
-    name: 'Crunch Prism',
-    description:
-      'Focuses collapse light, permanently adding +25% Big Crunch Starlight.',
-    requirements: { kind: 'tier', tierId: 'cosmic', count: 3 },
-    energyCost: 2_000,
-    bonus: { kind: 'starlight', percent: 0.25 },
+      'Sharpens the collapse, adding +8% Big Crunch Starlight for this run. A run that sacrifices nothing still pays 0.',
+    stage: 'endgame',
+    energyCost: 20_000,
+    bonuses: [{ kind: 'starlight', percent: 0.08 }],
   },
 ];
 

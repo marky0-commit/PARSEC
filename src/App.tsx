@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  allItems,
-  getEquippedRigBonuses,
-  getMilestoneStatuses,
-  tiers,
-} from './data';
+import { allItems, getMilestoneStatuses, tiers } from './data';
 import { RARE_REVEAL_TIER_INDEX } from './data/rarity';
 import { AboutModal } from './components/AboutModal';
 import { AnomalyBanner } from './components/AnomalyBanner';
@@ -22,15 +17,10 @@ import {
   loadAudioSettings,
   saveAudioSettings,
 } from './engine/audioSettings';
-import {
-  loadRollPreferences,
-  saveRollPreferences,
-} from './engine/rollPreferences';
-import type { RollPreferences } from './engine/rollPreferences';
 import { triggerRareHaptic } from './engine/haptics';
 import { getLastItem, useGame } from './hooks/useGame';
 import { useRollControls } from './hooks/useRollControls';
-import { getRollCooldownMs } from './engine/rollSpeed';
+import { getRollTiming } from './engine/rollSpeed';
 import type { AnomalyDefinition, TierId } from './types';
 import './styles/app.css';
 
@@ -55,14 +45,12 @@ export default function App() {
     performRoll,
     setAutoSalvageThreshold,
     expandVault,
-    craftRecipe,
-    equipRecipe,
     craftBooster,
     useBooster,
     convertDuplicate,
     convertAllDuplicates,
     salvageStack,
-    craftBlueprint,
+    unlockBlueprint,
     buyBooster,
     setVaultSortPreferences,
     markVaultViewed,
@@ -74,24 +62,20 @@ export default function App() {
     importSave,
     clearBackupError,
   } = useGame(activeAnomaly);
-  const rigBonuses =
-    status.kind === 'ready'
-      ? getEquippedRigBonuses(status.state)
-      : { bonusLuckPercent: 0, rollCooldownReductionMs: 0 };
-  const cooldownMs = getRollCooldownMs(
+  // One timing object for the whole app: the reel length, the gate and the reel
+  // speed multiplier all come from the same call, so the strip, the button, the
+  // countdown bar, the SEC/ROLL readout and offline progress can never disagree —
+  // including after an endgame Starlight Overdrive purchase.
+  const { reelMs, cooldownMs, speedMultiplier } = getRollTiming(
     status.kind === 'ready' ? status.state : null,
   );
-  // Auto-roll is a session action (it never auto-resumes on boot); the fast-spin
-  // preference is persisted, because it is a device/comfort setting.
+  // Auto-roll is a session action: it deliberately never auto-resumes on boot.
   const [autoRoll, setAutoRoll] = useState(false);
-  const [rollPreferences, setRollPreferences] = useState<RollPreferences>(
-    loadRollPreferences,
-  );
   const controls = useRollControls({
     onRoll: performRoll,
     cooldownMs,
+    reelMs,
     autoRoll,
-    fastRoll: rollPreferences.fastRoll,
   });
   const [view, setView] = useState<AppView>('roll');
   const [statsOpen, setStatsOpen] = useState(false);
@@ -156,13 +140,6 @@ export default function App() {
     saveAudioSettings({ muted: soundMuted });
   }, [soundMuted]);
 
-  // Device preference, validated on read by `normalizeRollPreferences`. It lives
-  // outside SaveState on purpose, so export/import and `normalizeSaveState` are
-  // untouched by it.
-  useEffect(() => {
-    saveRollPreferences(rollPreferences);
-  }, [rollPreferences]);
-
   // Vault "NEW" markers clear once the player leaves the Vault, matching the
   // "subtle indicator until viewed in the Vault" behaviour from the spec.
   const previousView = useRef<AppView>('roll');
@@ -217,13 +194,6 @@ export default function App() {
       }
     });
   }, [soundMuted]);
-
-  const handleToggleFastRoll = useCallback(() => {
-    setRollPreferences((previous) => ({
-      ...previous,
-      fastRoll: !previous.fastRoll,
-    }));
-  }, []);
 
   // NEW badge is derived from an O(1) mirror of discoveredItems so the save
   // shape stays untouched. The mirror is seeded from the loaded save, so
@@ -398,16 +368,16 @@ export default function App() {
           latestItem={latestItem}
           isNewDiscovery={lastRollIsNew}
           cooldownMs={cooldownMs}
+          reelMs={reelMs}
+          rollSpeedMultiplier={speedMultiplier}
           coolingDown={controls.coolingDown}
           rolling={controls.rolling}
           queued={controls.queued}
           autoRoll={autoRoll}
-          fastRoll={rollPreferences.fastRoll}
           soundMuted={soundMuted}
           revealRef={revealCardRef}
           onRoll={controls.triggerRoll}
           onAutoRollChange={setAutoRoll}
-          onToggleFastRoll={handleToggleFastRoll}
           onToggleSound={handleToggleSound}
           onSalvageThresholdChange={setAutoSalvageThreshold}
           onSettled={(rollCount, tierId) =>
@@ -440,14 +410,10 @@ export default function App() {
         <SynthesisTab
           state={state}
           actionError={actionError}
-          rigBonuses={rigBonuses}
-          cooldownMs={cooldownMs}
-          onCraft={craftRecipe}
-          onEquip={equipRecipe}
           onCraftBooster={craftBooster}
           onBuyBooster={buyBooster}
           onUseBooster={useBooster}
-          onCraftBlueprint={craftBlueprint}
+          onUnlockBlueprint={unlockBlueprint}
           onBigCrunch={performCrunch}
           onBuyStarlightUpgrade={buyStarlightUpgrade}
         />

@@ -1,12 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  getBoosterRecipe,
-  getItem,
-  getRecipe,
-  getStarlightUpgrade,
-} from '../data';
+import { getBoosterRecipe, getItem, getStarlightUpgrade } from '../data';
 import { getMilestoneVaultSlots } from '../data/milestones';
-import { craftBlueprint as applyBlueprintCraft } from '../engine/blueprints';
+import { unlockBlueprint as applyBlueprintUnlock } from '../engine/blueprints';
 import {
   convertAllDuplicates as convertAllDuplicatesState,
   convertDuplicateItems,
@@ -16,7 +11,6 @@ import { formatCompactNumber } from '../engine/format';
 import { applyRollToSave } from '../engine/gameplay';
 import { applyOfflineProgress } from '../engine/offlineProgress';
 import {
-  consumeRecipeItems,
   consumeTierPoolItems,
   getTierPoolInventoryCount,
 } from '../engine/synthesis';
@@ -336,54 +330,6 @@ export function useGame(activeAnomaly: AnomalyDefinition | null = null) {
     setActionError(null);
   }, [status]);
 
-  const craftRecipe = useCallback(
-    (recipeId: string) => {
-      if (status.kind !== 'ready') {
-        return;
-      }
-
-      const recipe = getRecipe(recipeId);
-      if (!recipe) {
-        setActionError(`Unknown synthesis recipe "${recipeId}".`);
-        return;
-      }
-      if (status.state.craftedRecipeIds.includes(recipeId)) {
-        setActionError(`${recipe.name} has already been crafted.`);
-        return;
-      }
-      if (!consumeRecipeItems(status.state.inventory, recipe)) {
-        setActionError(`Not enough items to craft ${recipe.name}.`);
-        return;
-      }
-
-      setStatus((current) => {
-        if (
-          current.kind !== 'ready' ||
-          current.state.craftedRecipeIds.includes(recipeId)
-        ) {
-          return current;
-        }
-
-        const inventory = consumeRecipeItems(current.state.inventory, recipe);
-        if (!inventory) {
-          return current;
-        }
-
-        return {
-          kind: 'ready',
-          state: {
-            ...current.state,
-            inventory,
-            duplicateCounts: buildDuplicateCounts(inventory),
-            craftedRecipeIds: [...current.state.craftedRecipeIds, recipeId],
-          },
-        };
-      });
-      setActionError(null);
-    },
-    [status],
-  );
-
   const performCrunch = useCallback(() => {
     if (status.kind !== 'ready') {
       return;
@@ -448,51 +394,6 @@ export function useGame(activeAnomaly: AnomalyDefinition | null = null) {
     setBackupError(null);
   }, []);
 
-  const equipRecipe = useCallback(
-    (slot: 'conduit' | 'lens', recipeId: string | null) => {
-      if (status.kind !== 'ready') {
-        return;
-      }
-
-      const recipe = recipeId ? getRecipe(recipeId) : undefined;
-      if (
-        recipeId !== null &&
-        (!recipe ||
-          recipe.slot !== slot ||
-          !status.state.craftedRecipeIds.includes(recipeId))
-      ) {
-        setActionError('Only a crafted upgrade for this slot can be equipped.');
-        return;
-      }
-
-      setStatus((current) => {
-        if (current.kind !== 'ready') {
-          return current;
-        }
-
-        if (
-          recipeId !== null &&
-          (recipe?.slot !== slot ||
-            !current.state.craftedRecipeIds.includes(recipeId))
-        ) {
-          return current;
-        }
-
-        return {
-          kind: 'ready',
-          state: {
-            ...current.state,
-            [slot === 'conduit'
-              ? 'equippedConduitId'
-              : 'equippedLensId']: recipeId,
-          },
-        };
-      });
-      setActionError(null);
-    },
-    [status],
-  );
-
   const convertDuplicate = useCallback(
     (itemId: string) => {
       if (status.kind !== 'ready') {
@@ -551,14 +452,14 @@ export function useGame(activeAnomaly: AnomalyDefinition | null = null) {
     [status],
   );
 
-  const craftBlueprint = useCallback(
+  const unlockBlueprint = useCallback(
     (blueprintId: string) => {
       if (status.kind !== 'ready') {
         return;
       }
 
       try {
-        const nextState = applyBlueprintCraft(status.state, blueprintId);
+        const nextState = applyBlueprintUnlock(status.state, blueprintId);
         setStatus({ kind: 'ready', state: nextState });
         setActionError(null);
       } catch (error) {
@@ -662,14 +563,12 @@ export function useGame(activeAnomaly: AnomalyDefinition | null = null) {
     performRoll,
     setAutoSalvageThreshold,
     expandVault,
-    craftRecipe,
-    equipRecipe,
     craftBooster,
     useBooster,
     convertDuplicate,
     convertAllDuplicates,
     salvageStack,
-    craftBlueprint,
+    unlockBlueprint,
     buyBooster,
     setVaultSortPreferences,
     markVaultViewed,

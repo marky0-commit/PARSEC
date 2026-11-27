@@ -8,26 +8,45 @@ import type { CosmicItem } from '../types';
 export const REEL_SLOT_COUNT = 32;
 export const REEL_SLOT_WIDTH_PX = 104;
 /**
- * Manual reel at base cadence: 780 ms, i.e. 62% of the 1250 ms gate cycle.
+ * Every spin — hand-played or AUTO — runs this one strip. v1.0.0 baseline: a
+ * slow, suspenseful ~2 s build-up before the item lands.
  *
- * This is a tuned constant, not an arbitrary one: at 780 ms the easing below
- * crosses the 32-slot strip's 31 dividers such that exactly **23** ticks survive
- * the 40 ms lead-in and 24 ms tail guard, which is the documented "23 rising
- * ticks" beat of a full spin. Changing this value changes the tick count.
+ * There is still **no fast/spin variant and no mode factor**: the endgame
+ * Starlight Overdrive upgrade shortens the reel itself through
+ * `getReelDurationMs(multiplier)` (2000 → 1000 → 667 → 500 ms), and the gate in
+ * `engine/rollSpeed.ts` re-derives its base and floor from the returned duration,
+ * so manual and AUTO keep sharing one pacing value.
+ *
+ * Tuned, not arbitrary: at 2000 ms the easing below crosses the 32-slot strip's
+ * 31 dividers such that exactly **27** ticks survive the 40 ms lead-in and 24 ms
+ * tail guard, never closer together than ~14.9 ms. That spacing is what keeps
+ * each metallic click distinct instead of smearing into a buzz.
  */
-export const REEL_BASE_DURATION_MS = 780;
-/** Manual reel once the cooldown is compressed; also the generic lower bound. */
-export const REEL_MIN_DURATION_MS = 240;
-/** "Fast spin" preference (spec §1.1 instant-skip): readable, but barely a spin. */
-export const REEL_FAST_DURATION_MS = 200;
-/** Auto-roll strip: short enough to keep up, long enough to still tick. */
-export const REEL_AUTO_DURATION_MS = 280;
+export const REEL_BASE_DURATION_MS = 2_000;
+/** Highest reel speed the endgame ladder defines (Starlight Overdrive level 3). */
+export const REEL_MAX_SPEED_MULTIPLIER = 4;
+/** Fastest reel: 500 ms, i.e. 4x the v1.0.0 baseline. */
+export const REEL_MIN_DURATION_MS = Math.round(
+  REEL_BASE_DURATION_MS / REEL_MAX_SPEED_MULTIPLIER,
+);
 /**
  * The reel always finishes this long before the gate reopens, so the landed
  * result is readable and the button never unlocks mid-spin.
  */
 export const REEL_SETTLE_BEAT_MS = 120;
-export const REEL_MAX_TICKS = 24;
+/** One tick per divider crossing — the ceiling is the divider count. */
+export const REEL_MAX_TICKS = REEL_SLOT_COUNT - 1;
+/**
+ * Tightest gap two scheduled ticks may share, whatever the reel speed.
+ *
+ * A tick voice is ~15 ms long, and the 2 s baseline already ships pairs 14.88 ms
+ * apart, so at `1x` this filter is a no-op (all 27 ticks survive). At 2x-4x the
+ * crossings would otherwise land 3.7-7.4 ms apart and pile into a low buzz, so
+ * the extras are dropped instead — the spin keeps a clean, decelerating click
+ * ladder (27 / 22 / 18 / 16 ticks at 1x / 2x / 3x / 4x) with the same pitch
+ * sweep, never a fast-forwarded or pitch-shifted tick.
+ */
+export const REEL_TICK_MIN_SPACING_MS = 12;
 export const REEL_EASING = 'cubic-bezier(0.16, 0.84, 0.44, 1)';
 
 const EASING_X1 = 0.16;
@@ -37,6 +56,7 @@ const EASING_Y2 = 1;
 
 const DECOYS_PER_TIER = 8;
 const DECOY_STRIDE = 7;
+/** Lead-in / tail forbidden windows at the 2 s baseline; they scale with speed. */
 const MIN_TICK_TIME_MS = 40;
 const TICK_TAIL_GUARD_MS = 24;
 
@@ -100,40 +120,42 @@ export function getReelLandingOffsetPx(slotCount = REEL_SLOT_COUNT): number {
   return (slotCount - 0.5) * REEL_SLOT_WIDTH_PX;
 }
 
-export interface ReelTimingOptions {
-  autoRoll: boolean;
-  /** "Fast spin" preference: play the short strip instead of the full reel. */
-  fastRoll?: boolean;
-  cooldownMs: number;
-}
-
 /**
- * The reel always plays. It is the core feedback of a roll, not decoration, so
- * `prefers-reduced-motion` must not skip it (that preference only dampens the
- * shake/flash in CSS and freezes the rarity aura into a still glow). The
- * explicit FAST toggle does shorten it, because that is a deliberate player
- * choice, and auto-spin uses a short strip so it keeps up with the cadence.
+ * How long this spin's strip moves, for a given reel speed multiplier.
  *
- * Invariant: `0 <= durationMs <= cooldownMs - REEL_SETTLE_BEAT_MS`. The strip
- * therefore always lands before the gate reopens, which keeps the reveal
- * readable and guarantees the button never unlocks while the reel is moving.
+ * `1` is the v1.0.0 baseline (2000 ms). The endgame Starlight Overdrive ladder
+ * turns this one knob: 2000 → 1000 → 667 → 500 ms. Everything downstream derives
+ * from the returned value — `getRollTiming` re-derives the gate base and floor,
+ * the countdown bar, the SEC/ROLL readout, offline progress and the tick list —
+ * so a faster reel can never disagree with the pacing that surrounds it.
+ *
+ * The reel always plays — it is the core feedback of a roll, not decoration, so
+ * `prefers-reduced-motion` must not skip it (that preference only dampens the
+ * shake/flash in CSS and freezes the rarity aura into a still glow), and AUTO
+ * uses the exact same duration as a hand-played roll so the loop can never rush
+ * or overlap its own reveal.
+ *
+ * Safety: non-finite / non-positive multipliers read as the baseline, and the
+ * result is clamped to `REEL_MIN_DURATION_MS..REEL_BASE_DURATION_MS`, so no save
+ * (even a hand-edited `starlightUpgradeLevels`) can ask for a 0 ms spin.
  */
-export function getReelDurationMs({
-  autoRoll,
-  fastRoll = false,
-  cooldownMs,
-}: ReelTimingOptions): number {
-  const budget = Math.max(0, cooldownMs - REEL_SETTLE_BEAT_MS);
-  const target = autoRoll
-    ? REEL_AUTO_DURATION_MS
-    : fastRoll
-      ? REEL_FAST_DURATION_MS
-      : Math.min(
-          REEL_BASE_DURATION_MS,
-          Math.max(REEL_MIN_DURATION_MS, budget),
-        );
+export function getReelDurationMs(speedMultiplier = 1): number {
+  if (!Number.isFinite(speedMultiplier) || speedMultiplier <= 0) {
+    return REEL_BASE_DURATION_MS;
+  }
 
-  return Math.min(budget, target);
+  const multiplier = Math.min(
+    REEL_MAX_SPEED_MULTIPLIER,
+    Math.max(1, speedMultiplier),
+  );
+
+  return Math.min(
+    REEL_BASE_DURATION_MS,
+    Math.max(
+      REEL_MIN_DURATION_MS,
+      Math.round(REEL_BASE_DURATION_MS / multiplier),
+    ),
+  );
 }
 
 function cubicBezierAt(t: number, point1: number, point2: number): number {
@@ -180,35 +202,40 @@ export function getReelTicks(
   durationMs: number,
   slotCount = REEL_SLOT_COUNT,
 ): ReelTick[] {
-  if (durationMs <= 0) {
+  if (!Number.isFinite(durationMs) || durationMs <= 0) {
     return [];
   }
 
   const crossings = Math.max(1, slotCount - 1);
+  // The guards are fractions of the spin, pinned to the 2 s baseline (40 ms /
+  // 24 ms). Scaling them keeps the *same* crossings eligible at every speed, so
+  // the speed upgrade only ever thins ticks — it never changes which part of the
+  // strip is allowed to click.
+  const guardScale = Math.min(1, durationMs / REEL_BASE_DURATION_MS);
+  const leadInMs = MIN_TICK_TIME_MS * guardScale;
+  const tailGuardMs = TICK_TAIL_GUARD_MS * guardScale;
   const ticks: ReelTick[] = [];
+  let previousAtMs = Number.NEGATIVE_INFINITY;
 
   for (let index = 1; index <= crossings; index += 1) {
     const progress = index / crossings;
     const atMs = getTimeAtProgress(progress) * durationMs;
 
-    if (atMs < MIN_TICK_TIME_MS || atMs > durationMs - TICK_TAIL_GUARD_MS) {
+    if (atMs < leadInMs || atMs > durationMs - tailGuardMs) {
       continue;
     }
 
+    // Drop, never push: a compressed reel would otherwise schedule crossings
+    // 3.7-7.4 ms apart, which reads as a buzz (the voices are ~15 ms long) and
+    // bunches the pitch sweep. Keeping the decelerating ladder instead gives the
+    // fast spin fewer, cleanly spaced metallic strikes.
+    if (atMs - previousAtMs < REEL_TICK_MIN_SPACING_MS) {
+      continue;
+    }
+
+    previousAtMs = atMs;
     ticks.push({ atMs, progress });
   }
 
-  if (ticks.length <= REEL_MAX_TICKS) {
-    return ticks;
-  }
-
-  const step = Math.ceil(ticks.length / REEL_MAX_TICKS);
-  const thinned = ticks.filter((_, index) => index % step === 0);
-  const lastTick = ticks[ticks.length - 1];
-
-  if (thinned[thinned.length - 1] !== lastTick) {
-    thinned.push(lastTick);
-  }
-
-  return thinned;
+  return ticks;
 }

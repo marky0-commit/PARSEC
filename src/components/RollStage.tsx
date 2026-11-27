@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { tiers } from '../data';
-import { playSettle, unlockAudio } from '../engine/audio';
+import { playReveal, unlockAudio } from '../engine/audio';
 import { formatCompactNumber } from '../engine/format';
-import { getReelDurationMs } from '../engine/reel';
 import type { CosmicItem, SaveState, TierId } from '../types';
 import { RollReel } from './ui/RollReel';
 import { getTierStyle } from './ui/tierStyle';
@@ -12,11 +11,14 @@ interface RollStageProps {
   latestItem: CosmicItem | undefined;
   isNewDiscovery: boolean;
   cooldownMs: number;
+  /** Strip length for the current reel speed (2000 / 1000 / 667 / 500 ms). */
+  reelMs: number;
+  /** 1 = v1.0.0 baseline; 2-4 come from the Starlight Overdrive endgame ladder. */
+  rollSpeedMultiplier: number;
   coolingDown: boolean;
   rolling: boolean;
   queued: boolean;
   autoRoll: boolean;
-  fastRoll: boolean;
   soundMuted: boolean;
   /**
    * Exposes the reveal card so the rarity aura can centre its layer stack on the
@@ -25,7 +27,6 @@ interface RollStageProps {
   revealRef?: RefObject<HTMLElement>;
   onRoll: () => void;
   onAutoRollChange: (enabled: boolean) => void;
-  onToggleFastRoll: () => void;
   onToggleSound: () => void;
   onSalvageThresholdChange: (threshold: SaveState['autoSalvageThreshold']) => void;
   onSettled: (rollCount: number, tierId: TierId) => void;
@@ -68,16 +69,16 @@ export function RollStage({
   latestItem,
   isNewDiscovery,
   cooldownMs,
+  reelMs,
+  rollSpeedMultiplier,
   coolingDown,
   rolling,
   queued,
   autoRoll,
-  fastRoll,
   soundMuted,
   revealRef,
   onRoll,
   onAutoRollChange,
-  onToggleFastRoll,
   onToggleSound,
   onSalvageThresholdChange,
   onSettled,
@@ -97,6 +98,11 @@ export function RollStage({
   const onSettledRef = useRef(onSettled);
 
   onSettledRef.current = onSettled;
+
+  // One reel, one gate: manual and AUTO both spin the same strip (`reelMs`, from
+  // the shared `getRollTiming`) and then wait for the very same `cooldownMs`, so
+  // the strip, the tick count and the countdown bar always agree on how long a
+  // cycle takes — at 1x and at every Overdrive level.
 
   useEffect(() => {
     const nextKey = getRollKey(state);
@@ -120,15 +126,10 @@ export function RollStage({
       rollCount: state.lastRoll.rollCount,
       isSurge: state.lastRoll.isSurge,
     };
-    const durationMs = getReelDurationMs({
-      autoRoll,
-      fastRoll,
-      cooldownMs,
-    });
 
     // Imports/backups can replace the save with a lower or equal roll count;
     // show the restored result without animating or firing reveal effects.
-    if (state.rollCount <= previousRollCount || durationMs <= 0) {
+    if (state.rollCount <= previousRollCount || reelMs <= 0) {
       setSpin(null);
       setRevealed(nextRevealed);
 
@@ -139,12 +140,14 @@ export function RollStage({
       return;
     }
 
-    setSpin({ ...nextRevealed, durationMs });
+    setSpin({
+      ...nextRevealed,
+      durationMs: reelMs,
+    });
   }, [
-    autoRoll,
     cooldownMs,
-    fastRoll,
     latestItem,
+    reelMs,
     state,
     state.lastRoll,
     state.rollCount,
@@ -185,10 +188,6 @@ export function RollStage({
     onAutoRollChange(!autoRoll);
   }
 
-  function handleToggleFastRoll() {
-    onToggleFastRoll();
-  }
-
   function handleToggleSound() {
     if (soundMuted) {
       void unlockAudio();
@@ -210,14 +209,13 @@ export function RollStage({
 
     setSpin(null);
     setRevealed(landed);
-    // Confirmation chime closes the beat on manual rolls only; auto-roll would
-    // turn it into a metronome.
-    if (!autoRoll) {
-      playSettle();
-    }
+    // Unbox flourish closes the beat: `playReveal` scales the metallic chime with
+    // the rolled tier. AUTO gets the identical shape — the shared gate always
+    // leaves the reveal room to ring, so nothing ever has to be squeezed or
+    // stacked, and the chime itself is never sped up or pitch-shifted.
+    playReveal(tiers.findIndex((tier) => tier.id === spin.item.tierId));
     onSettled(spin.rollCount, spin.item.tierId);
   }
-
 
   return (
     <main className="roll-stage">
@@ -227,25 +225,15 @@ export function RollStage({
           OFFLINE COLLECTION
         </div>
         <div className="stage-toggle-group">
-          <button
-            className="stage-toggle"
-            type="button"
-            aria-pressed={fastRoll}
-            aria-label={
-              fastRoll
-                ? 'Fast spin is on: reel is shortened to a short strip'
-                : 'Fast spin is off: full reel animation'
-            }
-            title="Fast spin shortens the reel animation. Roll timing is unchanged."
-            onClick={handleToggleFastRoll}
-          >
+          {rollSpeedMultiplier > 1 && (
             <span
-              className="toggle-pip"
-              data-on={fastRoll ? 'true' : 'false'}
-              aria-hidden="true"
-            />
-            {fastRoll ? 'FAST ON' : 'FAST OFF'}
-          </button>
+              className="stage-speed-chip"
+              title={`Starlight Overdrive: ${reelMs} ms reel, ${cooldownMs} ms cycle`}
+            >
+              <span className="toggle-pip" data-on="true" aria-hidden="true" />
+              {rollSpeedMultiplier}× ROLL
+            </span>
+          )}
           <button
             className="stage-toggle"
             type="button"

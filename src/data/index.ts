@@ -88,7 +88,6 @@ export function getItem(itemId: string): CosmicItem | undefined {
   return itemMap.get(itemId);
 }
 
-export { getEquippedRigBonuses, getRecipe, recipes } from './recipes';
 export { anomalies } from './anomalies';
 export { boosterRecipes, getBoosterRecipe } from './boosters';
 export { blueprintIds, blueprints, getBlueprint } from './blueprints';

@@ -599,14 +599,14 @@ a:focus-visible {
 }
 
 .vault-capacity,
-.rig-bonus-summary {
+.blueprint-summary {
   display: grid;
   gap: 5px;
   text-align: right;
 }
 
 .vault-capacity > span,
-.rig-bonus-summary > span,
+.blueprint-summary > span,
 .vault-filter > span,
 .vault-search > span {
   color: var(--muted);
@@ -699,8 +699,7 @@ a:focus-visible {
 }
 
 .vault-expand-button,
-.recipe-action,
-.rig-unequip-button {
+.recipe-action {
   min-height: 34px;
   padding: 0 12px;
   border: 1px solid #55496a;
@@ -967,13 +966,6 @@ a:focus-visible {
   border-left-color: #c47b86;
 }
 
-.vault-salvage-warning {
-  margin: 6px 0 0;
-  color: #e3bd94;
-  font-size: 9px;
-  line-height: 1.45;
-}
-
 .vault-salvage-confirm-button {
   border-color: #8d5a63;
   background: #221418;
@@ -1002,62 +994,10 @@ a:focus-visible {
   font-size: 11px;
 }
 
-.rig-bonus-summary strong {
+.blueprint-summary strong {
   color: #d8c38f;
   font-size: 12px;
   font-weight: 650;
-}
-
-.rig-slots {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 28px;
-}
-
-.rig-slot {
-  min-height: 150px;
-  padding: 16px;
-  border: 1px solid var(--line);
-  background: #0e0e12;
-}
-
-.rig-slot-heading > span {
-  color: #777780;
-  font-size: 7px;
-  font-weight: 650;
-  letter-spacing: 0.15em;
-}
-
-.rig-slot-heading h2 {
-  margin: 5px 0 13px;
-  color: #e5e2ea;
-  font-size: 13px;
-  font-weight: 550;
-}
-
-.rig-equipped-name {
-  margin: 0;
-  color: #c9b8e9;
-  font-size: 12px;
-}
-
-.rig-equipped-stats {
-  margin: 6px 0 10px;
-  color: #87848f;
-  font-size: 9px;
-}
-
-.rig-empty {
-  margin: 18px 0 0;
-  color: #67666f;
-  font-size: 10px;
-}
-
-.rig-unequip-button {
-  min-height: 28px;
-  padding: 0 9px;
-  font-size: 7px;
 }
 
 .recipe-list-heading {
@@ -1175,8 +1115,9 @@ a:focus-visible {
 
 .recipe-requirements li {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px;
+  gap: 2px 8px;
 }
 
 .recipe-requirements li span {
@@ -1356,9 +1297,18 @@ a:focus-visible {
   font-weight: 600;
 }
 
-.crunch-preview span:last-child {
+.crunch-preview .crunch-sacrifice {
   color: #777780;
   font-size: 9px;
+}
+
+.crunch-requirement {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid #2b2721;
+  color: #b99a6a;
+  font-size: 9px;
+  line-height: 1.6;
 }
 
 .crunch-trigger,
@@ -1373,6 +1323,14 @@ a:focus-visible {
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.12em;
+}
+
+.crunch-trigger:disabled,
+.crunch-confirm-action:disabled {
+  border-color: #3a342b;
+  background: #14120e;
+  color: #6f675a;
+  cursor: not-allowed;
 }
 
 .crunch-confirm {
@@ -1409,11 +1367,24 @@ a:focus-visible {
 }
 
 .starlight-multiplier-summary {
-  margin: -4px 0 12px;
+  margin: -4px 0 4px;
   color: #d8c38f;
   font-size: 8px;
   font-weight: 650;
   letter-spacing: 0.1em;
+}
+
+/* Per-source breakdown under the combined readout: lifetime curve + every owned
+   ladder level. Wraps on portrait so the 8-rung Convergence line stays legible. */
+.starlight-multiplier-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0 0 12px;
+  color: #8d8267;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
 }
 
 .starlight-upgrade-card {
@@ -1423,6 +1394,51 @@ a:focus-visible {
   padding: 15px;
   border: 1px solid #514632;
   background: #100f0d;
+}
+
+/* Net effect of the owned rungs, echoed on the card so the summary line can be
+   reconciled without opening every ladder. */
+.starlight-upgrade-owned {
+  margin: 10px 0 0;
+  color: #e0c37a;
+  font-size: 8px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+}
+
+/* Read-only ladder inside a Starlight card: bought rungs light up gold, the rung
+   on sale is outlined, and untouched rungs stay dim. Wraps for the 8-rung
+   Convergence ladder so labels never squeeze below legibility. */
+.starlight-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.starlight-levels li {
+  flex: 1 1 58px;
+  padding: 6px 4px;
+  border: 1px solid #332f27;
+  background: #0c0b0a;
+  color: #6b655a;
+  font-size: 7px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+.starlight-levels li[data-state="owned"] {
+  border-color: #6f5a2f;
+  background: #191308;
+  color: #e0c37a;
+}
+
+.starlight-levels li[data-state="next"] {
+  border-color: #a08540;
+  color: #f0dda6;
 }
 
 .stats-modal-backdrop {
@@ -1854,8 +1870,8 @@ a:focus-visible {
 .stage-toolbar {
   display: flex;
   width: 100%;
-  /* Two 44px chips plus the eyebrow do not fit a 320px-wide portrait screen on
-     one line; wrapping keeps every target full-size instead of shrinking it. */
+  /* The eyebrow plus the 44px SOUND chip do not fit a 320px-wide portrait screen
+     on one line; wrapping keeps the target full-size instead of shrinking it. */
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
@@ -1875,8 +1891,7 @@ a:focus-visible {
   margin-left: auto;
 }
 
-/* Shared 44px chip for the sound and fast-spin toggles: identical geometry, so
-   either one is a comfortable thumb target in portrait. */
+/* 44px chip for the SOUND toggle: a comfortable thumb target in portrait. */
 .stage-toggle {
   display: inline-flex;
   min-width: 96px;
@@ -1903,6 +1918,26 @@ a:focus-visible {
 .stage-toggle[aria-pressed="true"] {
   border-color: #5a4d70;
   color: #d3c3ef;
+}
+
+/* Endgame Overdrive readout. Purely informational, so it is styled like a chip
+   (no hover/cursor) and keeps the SOUND toggle's 44px thumb height in portrait. */
+.stage-speed-chip {
+  display: inline-flex;
+  min-height: 44px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 11px;
+  border: 1px solid #6f5a2f;
+  border-radius: 2px;
+  background: #17130a;
+  color: #e6cc8c;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
 }
 
 .toggle-pip {
@@ -2672,8 +2707,10 @@ a:focus-visible {
   opacity: 0.85;
 }
 
+/* Fallback duration only: `RollStage` always sets `animationDuration` from the
+   live gate (2320 ms at base, 2120 ms at the reel floor). */
 .cooldown-bar-active {
-  animation: cooldown-fill 2s linear forwards;
+  animation: cooldown-fill 2320ms linear forwards;
 }
 
 @keyframes cooldown-fill {
@@ -2957,7 +2994,6 @@ a:focus-visible {
   .vault-salvage-button,
   .consumable-drawer-toggle,
   .vault-expand-button,
-  .rig-unequip-button,
   .offline-summary-dismiss,
   .crunch-trigger,
   .crunch-confirm-action,
@@ -3018,13 +3054,8 @@ a:focus-visible {
     gap: 8px;
   }
 
-  .rig-slots,
   .recipe-list {
     grid-template-columns: 1fr;
-  }
-
-  .rig-slot {
-    min-height: 132px;
   }
 
   .recipe-card {
@@ -3088,8 +3119,8 @@ a:focus-visible {
     margin-bottom: 20px;
   }
 
-  /* Portrait: the eyebrow and the two chips stack, and the chips split the row
-     evenly, so the pair never reads as a stranded right-aligned cluster. */
+  /* Portrait: the eyebrow and the chip stack so the chip spans the row instead
+     of reading as a stranded right-aligned cluster. */
   .stage-toolbar {
     align-items: stretch;
     flex-direction: column;
@@ -3109,6 +3140,15 @@ a:focus-visible {
     padding: 0 9px;
     font-size: 7px;
     letter-spacing: 0.1em;
+  }
+
+  /* The Overdrive chip takes only the width its two-character label needs, so
+     the SOUND toggle keeps the rest of the portrait row. */
+  .stage-speed-chip {
+    min-height: 44px;
+    padding: 0 9px;
+    font-size: 7px;
+    letter-spacing: 0.08em;
   }
 
   .roll-controls {
