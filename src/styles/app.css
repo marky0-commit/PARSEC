@@ -1,0 +1,3225 @@
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #eeedf2;
+  background: #0a0a0c;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
+  --surface: #111115;
+  --muted: #777780;
+  --accent: #c3a6ff;
+  --line: #27272d;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: #0a0a0c;
+}
+
+button,
+select {
+  font: inherit;
+}
+
+button:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.app-shell {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  padding: 0 7.2vw;
+}
+
+.screen-shake {
+  animation: rare-screen-shake 540ms cubic-bezier(0.25, 0.7, 0.3, 1) both;
+}
+
+@keyframes rare-screen-shake {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  15% {
+    transform: translate3d(-5px, 0, 0);
+  }
+
+  32% {
+    transform: translate3d(4px, 0, 0);
+  }
+
+  50% {
+    transform: translate3d(-3px, 0, 0);
+  }
+
+  68% {
+    transform: translate3d(2px, 0, 0);
+  }
+
+  84% {
+    transform: translate3d(-1px, 0, 0);
+  }
+}
+
+.reveal-overlay {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  pointer-events: none;
+  background: rgba(149, 123, 221, 0.25);
+  animation: rare-color-flash 760ms ease-out both;
+}
+
+.reveal-overlay[data-tier="extragalactic"] {
+  background: rgba(109, 155, 229, 0.25);
+}
+
+.reveal-overlay[data-tier="cosmic"] {
+  background: rgba(225, 190, 123, 0.27);
+}
+
+@keyframes rare-color-flash {
+  0% {
+    opacity: 0;
+  }
+
+  16% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+.top-hud {
+  display: flex;
+  min-height: 82px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  color: #f3f1f8;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: 0.2em;
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  overflow: hidden;
+  place-items: center;
+  border: 1px solid #6d5c8e;
+  border-radius: 50%;
+  /* The artwork's own plate, so the badge reads as the launcher icon rather
+     than a floating glyph on the HUD background. */
+  background: #010101;
+}
+
+/* generate-icons.ps1 writes the glyph white on transparent and already keeps it
+   inside the badge circle (r <= 0.44 w), so the image only has to fill the disc;
+   no CSS filter, blend mode or extra crop is involved. */
+.brand-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.hud-stats {
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 4vw, 58px);
+}
+
+.hud-stat {
+  display: grid;
+  gap: 4px;
+  text-align: right;
+}
+
+.hud-label,
+.stage-eyebrow,
+.app-footer,
+.salvage-control label {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+}
+
+.hud-stat strong {
+  color: #e8e7ed;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+}
+
+.stats-open-button {
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid #38353f;
+  border-radius: 2px;
+  background: #121115;
+  color: #bfb4d8;
+  cursor: pointer;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+
+.stats-open-button:hover {
+  border-color: #72618e;
+}
+
+.energy-stat strong {
+  color: #e3c88a;
+}
+
+.view-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  border-bottom: 1px solid var(--line);
+}
+
+.view-tab {
+  position: relative;
+  padding: 15px 3px 13px;
+  border: 0;
+  background: transparent;
+  color: #777780;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+
+.view-tab-active {
+  color: #d7c7f5;
+}
+
+.view-tab-active::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  background: var(--accent);
+  content: "";
+}
+
+.roll-stage {
+  display: flex;
+  width: min(100%, 720px);
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  padding: 54px 0 70px;
+  text-align: center;
+}
+
+#roll-panel,
+#vault-panel,
+#synthesis-panel,
+#codex-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+#roll-panel[hidden],
+#vault-panel[hidden],
+#synthesis-panel[hidden],
+#codex-panel[hidden] {
+  display: none;
+}
+
+.anomaly-banner {
+  display: flex;
+  width: min(100%, 900px);
+  min-height: 72px;
+  align-items: center;
+  gap: 14px;
+  align-self: center;
+  margin: 14px auto 0;
+  padding: 10px 14px;
+  border: 1px solid #29272f;
+  background: #101014;
+}
+
+.anomaly-banner-active {
+  border-color: #51453f;
+  background: #141210;
+}
+
+.anomaly-indicator {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: #77727f;
+}
+
+.anomaly-banner-active .anomaly-indicator {
+  background: #d7ae6a;
+}
+
+.anomaly-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 3px;
+}
+
+.anomaly-state {
+  color: #777780;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+}
+
+.anomaly-banner-active .anomaly-state {
+  color: #c6a66f;
+}
+
+.anomaly-copy strong {
+  overflow: hidden;
+  color: #dedbe4;
+  font-size: 11px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.anomaly-copy p {
+  overflow: hidden;
+  margin: 0;
+  color: #777780;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.anomaly-boost {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 3px;
+  text-align: right;
+}
+
+.anomaly-boost strong {
+  color: #d7bd8c;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.anomaly-boost span,
+.anomaly-boost small {
+  color: #88858f;
+  font-size: 7px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.codex-stage {
+  display: flex;
+  width: min(100%, 900px);
+  flex: 1;
+  flex-direction: column;
+  align-self: center;
+  padding: 42px 0 54px;
+}
+
+.codex-header,
+.codex-list-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.codex-eyebrow {
+  margin: 0 0 10px;
+  color: #a391ca;
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+}
+
+.codex-header h1 {
+  margin: 0;
+  font-size: clamp(32px, 5vw, 46px);
+  font-weight: 420;
+  letter-spacing: -0.045em;
+}
+
+.codex-total {
+  display: grid;
+  gap: 6px;
+  text-align: right;
+}
+
+.codex-total span,
+.codex-filter > span,
+.codex-search > span {
+  color: var(--muted);
+  font-size: 8px;
+  font-weight: 650;
+  letter-spacing: 0.15em;
+}
+
+.codex-total strong {
+  color: #e7e2f1;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+}
+
+.codex-total strong span,
+.codex-list-header strong span {
+  color: #777780;
+  font-size: 12px;
+  font-weight: 450;
+}
+
+.codex-controls {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.7fr) minmax(240px, 1.3fr);
+  gap: 14px;
+  margin-top: 29px;
+}
+
+.codex-filter,
+.codex-search {
+  display: grid;
+  gap: 8px;
+}
+
+.codex-filter select,
+.codex-search input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+  color: #cfccd6;
+  font-size: 11px;
+}
+
+.codex-search input::placeholder {
+  color: #66656e;
+}
+
+.codex-list-header {
+  align-items: center;
+  margin: 27px 0 11px;
+}
+
+.codex-list-header > div {
+  display: flex;
+  align-items: baseline;
+  gap: 11px;
+}
+
+.codex-list-header h2 {
+  margin: 0;
+  color: #e5e2ea;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.codex-list-header > div > span {
+  color: #74727c;
+  font-size: 10px;
+}
+
+.codex-list-header > strong {
+  color: #d3c3ef;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+}
+
+.virtual-list {
+  width: 100%;
+  overflow: auto;
+  border: 1px solid var(--line);
+  background: #0e0e12;
+  overscroll-behavior: contain;
+  scrollbar-color: #3a3742 #111115;
+  scrollbar-width: thin;
+}
+
+.virtual-list-spacer {
+  position: relative;
+  width: 100%;
+}
+
+.virtual-list-row {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  padding: 0 12px;
+}
+
+.codex-entry {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 8px;
+  border-bottom: 1px solid #222228;
+}
+
+.codex-entry-copy {
+  min-width: 0;
+}
+
+.codex-entry-tier {
+  color: #9f8ac8;
+  font-size: 7px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.codex-entry h3 {
+  overflow: hidden;
+  margin: 4px 0;
+  color: #e7e4ec;
+  font-size: 13px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.codex-entry p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: #777780;
+  font-size: 10px;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+.codex-entry-mark {
+  flex: 0 0 auto;
+  color: #afa0cc;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.codex-entry-locked .codex-entry-tier,
+.codex-entry-locked .codex-entry-mark {
+  color: #5f5e67;
+}
+
+.codex-entry-locked h3 {
+  color: #8a8891;
+  letter-spacing: 0.12em;
+}
+
+.codex-empty {
+  display: grid;
+  min-height: 180px;
+  place-items: center;
+  border: 1px solid var(--line);
+  color: #777780;
+  font-size: 12px;
+}
+
+.vault-stage,
+.synthesis-stage {
+  display: flex;
+  width: min(100%, 900px);
+  flex: 1;
+  flex-direction: column;
+  align-self: center;
+  padding: 42px 0 54px;
+}
+
+.vault-header,
+.synthesis-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.vault-eyebrow,
+.synthesis-eyebrow {
+  margin: 0 0 10px;
+  color: #a391ca;
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+}
+
+.vault-header h1,
+.synthesis-header h1 {
+  margin: 0;
+  font-size: clamp(32px, 5vw, 46px);
+  font-weight: 420;
+  letter-spacing: -0.045em;
+}
+
+.vault-capacity,
+.rig-bonus-summary {
+  display: grid;
+  gap: 5px;
+  text-align: right;
+}
+
+.vault-capacity > span,
+.rig-bonus-summary > span,
+.vault-filter > span,
+.vault-search > span {
+  color: var(--muted);
+  font-size: 8px;
+  font-weight: 650;
+  letter-spacing: 0.15em;
+}
+
+.vault-capacity strong {
+  color: #e7e2f1;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+}
+
+.vault-capacity strong span {
+  color: #777780;
+  font-size: 12px;
+  font-weight: 450;
+}
+
+.vault-storage-bar {
+  margin-top: 24px;
+}
+
+.vault-storage-track {
+  height: 3px;
+  overflow: hidden;
+  background: #222127;
+}
+
+.vault-storage-track > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: #b7a3df;
+}
+
+.vault-storage-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 9px;
+  color: #777780;
+  font-size: 9px;
+}
+
+.vault-storage-meta span:last-child {
+  color: #d8c38f;
+}
+
+.vault-controls {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.7fr) minmax(240px, 1.3fr);
+  gap: 14px;
+  margin-top: 25px;
+}
+
+.vault-filter,
+.vault-search {
+  display: grid;
+  gap: 8px;
+}
+
+.vault-filter select,
+.vault-search input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+  color: #cfccd6;
+  font-size: 11px;
+}
+
+.vault-search input::placeholder {
+  color: #66656e;
+}
+
+.vault-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 24px 0 10px;
+  color: #777780;
+  font-size: 10px;
+}
+
+.vault-expand-button,
+.recipe-action,
+.rig-unequip-button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid #55496a;
+  border-radius: 2px;
+  background: #18151e;
+  color: #d7c7f5;
+  cursor: pointer;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.vault-expand-button span {
+  color: #a99a83;
+  font-size: 7px;
+}
+
+.vault-expand-button:disabled,
+.recipe-action:disabled {
+  border-color: #302f34;
+  background: #121215;
+  color: #66656e;
+  cursor: not-allowed;
+}
+
+.vault-entry {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 8px;
+  border-bottom: 1px solid #222228;
+}
+
+.vault-entry-copy {
+  min-width: 0;
+}
+
+.vault-entry-copy > span {
+  color: #9f8ac8;
+  font-size: 7px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.vault-entry h2 {
+  overflow: hidden;
+  margin: 4px 0 2px;
+  color: #e7e4ec;
+  font-size: 12px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vault-entry p {
+  overflow: hidden;
+  margin: 0;
+  color: #777780;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vault-stack-count {
+  flex: 0 0 auto;
+  color: #d8c38f;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+}
+
+.vault-empty {
+  display: grid;
+  min-height: 180px;
+  place-items: center;
+  border: 1px solid var(--line);
+  color: #777780;
+  font-size: 12px;
+  text-align: center;
+}
+
+.vault-expansion-note {
+  margin: 10px 0 0;
+  color: #66656e;
+  font-size: 9px;
+}
+
+/* Vault sort / filter bar and duplicate conversion (Section 2.1 + 2.2). */
+.vault-sort-bar {
+  display: grid;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.vault-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vault-pill {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: #101014;
+  color: #8f8d98;
+  cursor: pointer;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.vault-pill:hover {
+  border-color: #4a4458;
+  color: #cfccd6;
+}
+
+.vault-pill-quiet {
+  background: transparent;
+  color: #77757f;
+}
+
+.vault-pill-active {
+  border-color: #6b5b8c;
+  background: #1b1724;
+  color: #d7c7f5;
+}
+
+.vault-pill-arrow {
+  color: #b9a3e6;
+  font-size: 10px;
+  letter-spacing: 0;
+}
+
+.vault-convert-all {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 10px 12px;
+  border: 1px solid #3b3348;
+  border-left: 3px solid #d8c38f;
+  background: #12111a;
+}
+
+.vault-convert-all-copy {
+  margin: 0;
+  color: #9d9aa6;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.vault-convert-all-copy strong {
+  color: #e7e2f1;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.vault-convert-all-energy {
+  color: #d8c38f;
+  font-weight: 650;
+}
+
+.vault-convert-all-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.vault-convert-all-button {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid #6b5b8c;
+  border-radius: 2px;
+  background: #1b1724;
+  color: #e2d5ff;
+  cursor: pointer;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.vault-convert-all-button:hover {
+  border-color: #a58ade;
+}
+
+.vault-entry-side {
+  display: grid;
+  flex: 0 0 auto;
+  justify-items: end;
+  gap: 4px;
+}
+
+.vault-entry-dupes {
+  color: #8f8d98;
+  font-size: 8px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.vault-convert-button {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid #6b5b8c;
+  border-radius: 2px;
+  background: #1b1724;
+  color: #e2d5ff;
+  cursor: pointer;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.vault-convert-button:hover {
+  border-color: #a58ade;
+}
+
+.vault-locked-chip {
+  color: #5f5e67;
+  font-size: 7px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+}
+
+/* Single-copy salvage: the stack (base copy included) can be converted even
+   when it is the last one, which frees its Vault slot. */
+.vault-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.vault-salvage-button {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid #6d4a52;
+  border-radius: 2px;
+  background: #1c1518;
+  color: #f0b6bd;
+  cursor: pointer;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.vault-salvage-button:hover {
+  border-color: #a56a76;
+}
+
+.vault-salvage-confirm {
+  flex-wrap: wrap;
+  margin-top: 10px;
+  border-left-color: #c47b86;
+}
+
+.vault-salvage-warning {
+  margin: 6px 0 0;
+  color: #e3bd94;
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.vault-salvage-confirm-button {
+  border-color: #8d5a63;
+  background: #221418;
+  color: #ffd6da;
+}
+
+.vault-salvage-confirm-button:hover {
+  border-color: #c47b86;
+}
+
+.vault-new-mark {
+  margin-left: 7px;
+  padding: 1px 4px;
+  border: 1px solid #7d3b45;
+  border-radius: 2px;
+  color: #f0879a;
+  font-size: 7px;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.action-error {
+  margin: 0 0 10px;
+  color: #ef9b9b;
+  font-size: 11px;
+}
+
+.rig-bonus-summary strong {
+  color: #d8c38f;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.rig-slots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.rig-slot {
+  min-height: 150px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  background: #0e0e12;
+}
+
+.rig-slot-heading > span {
+  color: #777780;
+  font-size: 7px;
+  font-weight: 650;
+  letter-spacing: 0.15em;
+}
+
+.rig-slot-heading h2 {
+  margin: 5px 0 13px;
+  color: #e5e2ea;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.rig-equipped-name {
+  margin: 0;
+  color: #c9b8e9;
+  font-size: 12px;
+}
+
+.rig-equipped-stats {
+  margin: 6px 0 10px;
+  color: #87848f;
+  font-size: 9px;
+}
+
+.rig-empty {
+  margin: 18px 0 0;
+  color: #67666f;
+  font-size: 10px;
+}
+
+.rig-unequip-button {
+  min-height: 28px;
+  padding: 0 9px;
+  font-size: 7px;
+}
+
+.recipe-list-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 34px 0 12px;
+}
+
+.recipe-list-heading h2 {
+  margin: 0;
+  color: #e5e2ea;
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.recipe-list-heading p {
+  margin: 6px 0 0;
+  color: #777780;
+  font-size: 10px;
+}
+
+.recipe-list-heading > span {
+  flex: 0 0 auto;
+  color: #d8c38f;
+  font-size: 8px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+}
+
+.recipe-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.recipe-card {
+  display: flex;
+  min-height: 225px;
+  flex-direction: column;
+  padding: 15px;
+  border: 1px solid var(--line);
+  background: #0e0e12;
+}
+
+.booster-card {
+  display: flex;
+  min-height: 205px;
+  flex-direction: column;
+  padding: 15px;
+  border: 1px solid #3b3546;
+  background: #100f14;
+}
+
+.booster-owned {
+  flex: 0 0 auto;
+  color: #d8c38f;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.recipe-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.recipe-slot-tag {
+  color: #9f8ac8;
+  font-size: 7px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+}
+
+.recipe-card h3 {
+  margin: 5px 0 0;
+  color: #e5e2ea;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.recipe-bonuses {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 4px;
+  text-align: right;
+}
+
+.recipe-bonuses span {
+  color: #d8c38f;
+  font-size: 7px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+}
+
+.recipe-description {
+  min-height: 30px;
+  margin: 11px 0 8px;
+  color: #777780;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.recipe-requirements {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  color: #c1bec8;
+  font-size: 9px;
+  list-style: none;
+}
+
+.recipe-requirements li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.recipe-requirements li span {
+  flex: 0 0 auto;
+  color: #a99a83;
+  font-variant-numeric: tabular-nums;
+}
+
+.recipe-action {
+  align-self: flex-start;
+  margin-top: auto;
+}
+
+.recipe-action-equipped {
+  border-color: #3e4d44;
+  background: #131916;
+  color: #9dc2a9;
+  cursor: default;
+}
+
+/* Blueprint + consumable controls (Section 2.3 + 2.4). */
+.recipe-action-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: auto;
+}
+
+.recipe-action-row .recipe-action {
+  min-height: 34px;
+  align-self: stretch;
+  margin-top: 0;
+}
+
+.recipe-action-secondary {
+  border-color: #4c4436;
+  background: #171410;
+  color: #d8c38f;
+}
+
+.recipe-action-secondary span {
+  color: #a99a83;
+  font-size: 7px;
+}
+
+.blueprint-card {
+  border-color: #333a52;
+  background: #0d0f16;
+}
+
+.blueprint-card .recipe-slot-tag {
+  color: #8fa3d4;
+}
+
+.blueprint-card-unlocked {
+  border-color: #3e4d44;
+  background: #101512;
+}
+
+.blueprint-card-unlocked .recipe-slot-tag {
+  color: #9dc2a9;
+}
+
+.consumable-drawer {
+  margin-bottom: 12px;
+  border: 1px solid #3b3546;
+  background: #100f14;
+}
+
+.consumable-drawer-toggle {
+  display: flex;
+  width: 100%;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: #a391ca;
+  cursor: pointer;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: left;
+}
+
+.consumable-drawer-toggle:hover {
+  color: #d7c7f5;
+}
+
+.consumable-list {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0 12px 10px;
+  list-style: none;
+}
+
+.consumable-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid #22212a;
+}
+
+.consumable-row strong {
+  display: block;
+  color: #e5e2ea;
+  font-size: 11px;
+  font-weight: 550;
+}
+
+.consumable-row span {
+  color: #777780;
+  font-size: 8px;
+  letter-spacing: 0.06em;
+}
+
+.consumable-count {
+  flex: 0 0 auto;
+  color: #d8c38f !important;
+  font-size: 11px !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.consumable-empty {
+  padding: 10px 0;
+  border-top: 1px solid #22212a;
+  color: #777780;
+  font-size: 9px;
+}
+
+.big-crunch-panel {
+  display: grid;
+  gap: 16px;
+  margin-top: 34px;
+  padding: 18px;
+  border: 1px solid #514632;
+  background: #12110f;
+}
+
+.big-crunch-panel h2 {
+  margin: 0;
+  color: #e8dfcd;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.starlight-description,
+.crunch-locked {
+  margin: 8px 0 0;
+  color: #88837a;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.crunch-preview {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid #332f27;
+}
+
+.crunch-preview span:first-child {
+  color: #8d8677;
+  font-size: 7px;
+  font-weight: 650;
+  letter-spacing: 0.13em;
+}
+
+.crunch-preview strong {
+  color: #e3c88a;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.crunch-preview span:last-child {
+  color: #777780;
+  font-size: 9px;
+}
+
+.crunch-trigger,
+.crunch-confirm-action {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid #72613e;
+  border-radius: 2px;
+  background: #211d14;
+  color: #e3c88a;
+  cursor: pointer;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.crunch-confirm {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #514632;
+  background: #0e0d0b;
+}
+
+.crunch-confirm h3 {
+  margin: 0;
+  color: #e8dfcd;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.crunch-confirm p {
+  margin: 0;
+  color: #999286;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.crunch-confirm > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.crunch-locked {
+  padding: 11px;
+  border: 1px solid #302d27;
+}
+
+.starlight-multiplier-summary {
+  margin: -4px 0 12px;
+  color: #d8c38f;
+  font-size: 8px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+}
+
+.starlight-upgrade-card {
+  display: flex;
+  min-height: 165px;
+  flex-direction: column;
+  padding: 15px;
+  border: 1px solid #514632;
+  background: #100f0d;
+}
+
+.stats-modal-backdrop {
+  position: fixed;
+  z-index: 30;
+  display: grid;
+  overflow: auto;
+  padding: 24px;
+  background: rgb(5 5 8 / 84%);
+  inset: 0;
+  place-items: center;
+}
+
+.stats-modal {
+  width: min(100%, 760px);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: 24px;
+  border: 1px solid #403a4a;
+  background: #101014;
+}
+
+.stats-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.stats-modal-header h2 {
+  margin: 0;
+  color: #e7e4ec;
+  font-size: 24px;
+  font-weight: 450;
+}
+
+.stats-modal-close {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: #151419;
+  color: #bcb8c5;
+  cursor: pointer;
+  font-size: 20px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 20px;
+}
+
+.stats-grid > div {
+  display: grid;
+  min-height: 66px;
+  align-content: space-between;
+  gap: 8px;
+  padding: 11px;
+  border: 1px solid var(--line);
+}
+
+.stats-grid span,
+.stats-section-heading > span {
+  color: #777780;
+  font-size: 7px;
+  font-weight: 650;
+  letter-spacing: 0.11em;
+}
+
+.stats-grid strong {
+  overflow: hidden;
+  color: #e7e2f1;
+  font-size: 14px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.milestone-section,
+.backup-section {
+  margin-top: 24px;
+}
+
+.stats-section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stats-section-heading h3 {
+  margin: 0;
+  color: #e5e2ea;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.milestone-list {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.milestone-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 10px;
+  border: 1px solid #25242a;
+  color: #777780;
+}
+
+.milestone-entry-unlocked {
+  border-color: #3e4d44;
+  color: #c8d8ca;
+}
+
+.milestone-entry > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.milestone-entry strong {
+  color: #d3d0db;
+  font-size: 9px;
+  font-weight: 550;
+}
+
+.milestone-entry > div > span,
+.milestone-progress {
+  color: #777780;
+  font-size: 8px;
+}
+
+.milestone-progress {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.backup-section > p {
+  margin: 8px 0 12px;
+  color: #777780;
+  font-size: 9px;
+}
+
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.backup-button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid #55496a;
+  border-radius: 2px;
+  background: #18151e;
+  color: #d7c7f5;
+  cursor: pointer;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.backup-error {
+  margin: 10px 0 0;
+  color: #ef9b9b;
+  font-size: 10px;
+}
+
+/* About & Credits. The panel reuses the Stats modal shell, so only the lockup,
+   the credit rows and the close action are new — and all of them stay neutral
+   grey. No accent colour here on purpose: it is metadata about the game, not a
+   playable surface. */
+.about-modal {
+  width: min(100%, 470px);
+}
+
+.about-lockup {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 22px;
+  padding: 15px;
+  border: 1px solid var(--line);
+  background: #0d0d10;
+}
+
+/* Same disc as the header badge: the asset is white-on-transparent with the
+   glyph already inside r <= 0.44 w, so it only has to fill the plate. */
+.about-mark {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  overflow: hidden;
+  place-items: center;
+  border: 1px solid #3a3a42;
+  border-radius: 50%;
+  background: #010101;
+}
+
+.about-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.about-tagline {
+  margin: 0;
+  color: #e7e4ec;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+}
+
+.about-version {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 8px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+}
+
+.about-description {
+  margin: 14px 0 0;
+  color: #9a97a4;
+  font-size: 10px;
+  line-height: 1.65;
+}
+
+.about-credits {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.about-credits h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 7px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.about-creator {
+  margin: 8px 0 12px;
+  color: #e7e4ec;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.about-link {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid #3a3a42;
+  border-radius: 2px;
+  background: #15151a;
+  color: #f0eef4;
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.about-link:hover {
+  border-color: #6d6c78;
+}
+
+.about-link span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* Hairline rows instead of boxes: three lines of metadata read as credits, not
+   as another stat grid. */
+.about-meta {
+  display: grid;
+  margin: 20px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.about-meta > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid #1e1e24;
+}
+
+.about-meta dt {
+  flex: none;
+  color: var(--muted);
+  font-size: 7px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+}
+
+.about-meta dd {
+  margin: 0;
+  color: #cfcdd6;
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  text-align: right;
+}
+
+.about-close-button {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 20px;
+  border: 1px solid #3a3a42;
+  border-radius: 2px;
+  background: #16161a;
+  color: #e7e4ec;
+  cursor: pointer;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.about-close-button:hover {
+  border-color: #6d6c78;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.stage-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 35px;
+}
+
+.status-dot,
+.auto-indicator {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #7a79a0;
+}
+
+.reveal-card {
+  display: flex;
+  /* .roll-stage centres its children, which makes them shrink-to-fit: without
+     an explicit width the card (and the reel inside it) collapses to the width
+     of its placeholder text while a spin is resolving. */
+  width: 100%;
+  min-height: 210px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 15px 20px 30px;
+  border-top: 3px solid var(--tier-accent, #38353f);
+  box-shadow: inset 0 42px 60px -48px var(--tier-glow, transparent);
+}
+
+.result-tier {
+  margin: 0 0 15px;
+  color: var(--tier-text, #b7a3df);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.17em;
+  text-shadow: 0 0 14px var(--tier-glow, transparent);
+  text-transform: uppercase;
+}
+
+.reveal-card-surge .result-tier {
+  color: #e3c88a;
+}
+
+.result-name {
+  max-width: 100%;
+  margin: 0;
+  color: var(--tier-text, #eeedf2);
+  font-size: clamp(31px, 6vw, 53px);
+  font-weight: 420;
+  letter-spacing: -0.045em;
+  line-height: 1.08;
+  text-shadow: 0 0 30px var(--tier-glow, transparent);
+}
+
+.result-scale {
+  margin: 14px 0 0;
+  color: #d3d0db;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.result-description {
+  max-width: 440px;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.surge-label {
+  margin-top: 16px;
+  color: #e3c88a;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.stage-toolbar {
+  display: flex;
+  width: 100%;
+  /* Two 44px chips plus the eyebrow do not fit a 320px-wide portrait screen on
+     one line; wrapping keeps every target full-size instead of shrinking it. */
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  row-gap: 8px;
+  margin-bottom: 35px;
+}
+
+.stage-toolbar .stage-eyebrow {
+  margin-bottom: 0;
+}
+
+.stage-toggle-group {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Shared 44px chip for the sound and fast-spin toggles: identical geometry, so
+   either one is a comfortable thumb target in portrait. */
+.stage-toggle {
+  display: inline-flex;
+  min-width: 96px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid #38353f;
+  border-radius: 2px;
+  background: #17161c;
+  color: #9c9aa5;
+  cursor: pointer;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  transition: border-color 140ms ease, color 140ms ease;
+}
+
+.stage-toggle:hover {
+  border-color: #72618e;
+}
+
+.stage-toggle[aria-pressed="true"] {
+  border-color: #5a4d70;
+  color: #d3c3ef;
+}
+
+.toggle-pip {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #5a4d70;
+  transition: background 140ms ease;
+}
+
+.toggle-pip[data-on="true"] {
+  background: #bba0ee;
+}
+
+.roll-reel {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  /* Never let the flex column of .reveal-card squash or collapse the strip. */
+  min-width: 220px;
+  flex: 0 0 auto;
+  height: 64px;
+  overflow: hidden;
+  border-top: 1px solid #232329;
+  border-bottom: 1px solid #232329;
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  user-select: none;
+  pointer-events: none;
+}
+
+.roll-reel-track {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  height: 100%;
+  transition-property: transform;
+  will-change: transform;
+}
+
+.roll-reel-slot {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  overflow: hidden;
+  padding: 0 8px 7px;
+  border-right: 1px solid #1f1f25;
+  color: var(--tier-text, #eeedf2);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  text-shadow: 0 0 16px var(--tier-glow, transparent);
+  white-space: nowrap;
+}
+
+/* Rarity accent line under every slot so the strip reads as a colour ladder. */
+.roll-reel-slot::after {
+  position: absolute;
+  right: 7px;
+  bottom: 6px;
+  left: 7px;
+  height: 2px;
+  background: var(--tier-accent, #3a3743);
+  content: "";
+  opacity: 0.9;
+}
+
+.roll-reel-slot-winner {
+  color: #fff;
+  font-weight: 800;
+  text-shadow:
+    0 0 18px var(--tier-glow, transparent),
+    0 0 6px var(--tier-text);
+}
+
+.roll-reel-slot-winner::after {
+  height: 3px;
+  opacity: 1;
+}
+
+.roll-reel-pointer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--tier-accent, var(--accent));
+  box-shadow: 0 0 10px var(--tier-accent, #c3a6ff80);
+}
+
+.roll-reel-pointer::before,
+.roll-reel-pointer::after {
+  position: absolute;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-right: 4px solid transparent;
+  border-left: 4px solid transparent;
+  content: "";
+  transform: translateX(-50%);
+}
+
+.roll-reel-pointer::before {
+  top: 0;
+  border-top: 4px solid var(--tier-accent, var(--accent));
+}
+
+.roll-reel-pointer::after {
+  bottom: 0;
+  border-bottom: 4px solid var(--tier-accent, var(--accent));
+}
+
+.new-badge {
+  display: inline-flex;
+  width: 22px;
+  min-width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  margin-left: 9px;
+  border-radius: 50%;
+  background: #e8344a;
+  box-shadow: 0 0 0 1px #ff8b9755, 0 0 14px #e8344a66;
+  color: #fff;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1;
+  vertical-align: middle;
+  animation: new-badge-pop 380ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@keyframes new-badge-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* High-rarity aura (Galaxy and above) — replaces the old canvas confetti burst.
+   A stack of static, GPU-composited layers: a wide breathing halo, a drifting
+   nebula veil, the hollow-core bloom, a broad rotating energy wedge, a field of
+   thin counter-rotating light rays, an expanding shockwave ring, two offset pulse
+   rings and a handful of drifting motes.
+
+   Every animated property here is `transform` or `opacity`, every gradient is
+   painted once, and no layer uses `filter: blur()`, so the compositor alone can
+   build each frame: no layout, no paint, no per-frame JS, and no particle list to
+   scan. Cost is constant regardless of collection size.
+
+   `position: absolute` (not `fixed`) on purpose: the shell gains a `transform`
+   for the screen-shake, and a transformed ancestor re-anchors its fixed
+   descendants to its own padding box — which then jumps back to the viewport the
+   moment the shake class is dropped mid-reveal. Absolute is anchored to the
+   shell either way, so the glow keeps shaking with the card and never re-anchors. */
+.rarity-aura {
+  --aura-size: clamp(280px, 118vmin, 720px);
+  position: absolute;
+  z-index: 18;
+  overflow: hidden;
+  pointer-events: none;
+  inset: 0;
+  contain: layout paint style;
+  opacity: var(--aura-opacity, 1);
+}
+
+/* Centring frame. The layers below are absolutely positioned against this box, so
+   the single translate written by `RarityAura` (--aura-dx / --aura-dy, measured
+   from the reveal card) moves the whole stack onto the card's centre at once.
+   Keeping the offset out of each layer's own `transform` matters: those are
+   animated by scale3d, which would otherwise overwrite any centring translate.
+
+   The frame is a zero-sized point at the aura's centre rather than a full-size
+   box: absolutely positioned children then resolve their own centre from that
+   point, and a zero-sized frame cannot be grown by its content — an implicit grid
+   track, by contrast, is sized by its largest item (the 1.18x halo), which pushed
+   every layer half a halo off centre. */
+.rarity-aura-stack {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform: translate3d(var(--aura-dx, 0px), var(--aura-dy, 0px), 0);
+}
+
+/* Geometry shared by every full-size layer; only the paint differs below. Each
+   layer is centred on the stack's anchor point regardless of its own size, so a
+   tier that grows a layer (halo 1.18x, veil 1.1x) can never shift the glow.
+
+   Centring uses half-size negative margins rather than `margin: auto`: auto
+   margins resolve to 0 instead of negative once a layer is wider than its
+   container (the 132vw portrait aura does overflow a 320px screen), which would
+   push the glow half a layer to the right. */
+.rarity-aura-halo,
+.rarity-aura-veil,
+.rarity-aura-bloom,
+.rarity-aura-sweep,
+.rarity-aura-beams,
+.rarity-aura-ring,
+.rarity-aura-pulse {
+  --layer-size: var(--aura-size);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--layer-size);
+  height: var(--layer-size);
+  margin: calc(-0.5 * var(--layer-size)) 0 0 calc(-0.5 * var(--layer-size));
+  border-radius: 50%;
+  backface-visibility: hidden;
+  pointer-events: none;
+}
+
+.rarity-aura-halo {
+  /* Wider than the disc itself so the spill reaches the screen edges. */
+  --layer-size: calc(var(--aura-size) * 1.18);
+  /* Two stacked washes: a soft rim plus a broad ambient spill. Both start
+     outside the reveal card so the copy keeps its dark backdrop. */
+  background:
+    radial-gradient(
+      circle,
+      transparent 0 46%,
+      var(--tier-text, #d0bcff) 62%,
+      transparent 78%
+    ),
+    radial-gradient(
+      circle,
+      transparent 0 46%,
+      var(--tier-glow, #957bdd) 68%,
+      transparent 96%
+    );
+  opacity: 0;
+  animation: rarity-aura-halo-breathe var(--aura-duration, 1900ms)
+    cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.rarity-aura-veil {
+  /* Off-centre lobes give the glow an organic, drifting body. */
+  --layer-size: calc(var(--aura-size) * 1.1);
+  background:
+    radial-gradient(
+      circle at 38% 32%,
+      transparent 0 46%,
+      var(--tier-glow, #957bdd) 68%,
+      transparent 90%
+    ),
+    radial-gradient(
+      circle at 64% 68%,
+      transparent 0 42%,
+      var(--tier-accent, #957bdd) 64%,
+      transparent 88%
+    );
+  opacity: 0;
+  animation: rarity-aura-veil-drift var(--aura-duration, 1900ms) ease-out both;
+  will-change: transform, opacity;
+}
+
+.rarity-aura-bloom {
+  /* Hollow core: the reveal card stays crisp while the glow blooms around it.
+     The core is wide enough that even the smallest breath scale keeps the glow
+     outside the copy. */
+  background: radial-gradient(
+    circle,
+    transparent 0% 54%,
+    var(--tier-accent, #957bdd) 84%,
+    transparent 100%
+  );
+  animation: rarity-aura-breathe var(--aura-duration, 1900ms)
+    cubic-bezier(0.3, 0.1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.rarity-aura-sweep {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 208deg,
+    var(--tier-accent, #957bdd) 300deg,
+    transparent 352deg
+  );
+  /* Outer halo only: the reveal copy never sits under a moving tint. */
+  -webkit-mask-image: radial-gradient(circle, transparent 0 46%, #000 68%);
+  mask-image: radial-gradient(circle, transparent 0 46%, #000 68%);
+  opacity: 0;
+  animation:
+    rarity-aura-spin 3400ms linear infinite,
+    rarity-aura-fade var(--aura-duration, 1900ms) ease-out both;
+  will-change: transform, opacity;
+}
+
+.rarity-aura-beams {
+  /* Sixteen thin rays around the rim, counter-rotating to the wedge above. The
+     radial mask keeps them outside the card: a repeating conic gradient gives
+     light-ray structure from a single layer, with no per-ray elements. */
+  background: repeating-conic-gradient(
+    from 0deg,
+    transparent 0deg 10deg,
+    var(--tier-text, #d0bcff) 12deg 13deg,
+    transparent 15deg 22deg
+  );
+  -webkit-mask-image: radial-gradient(
+    circle,
+    transparent 0 52%,
+    #000 68%,
+    transparent 96%
+  );
+  mask-image: radial-gradient(
+    circle,
+    transparent 0 52%,
+    #000 68%,
+    transparent 96%
+  );
+  opacity: 0;
+  animation:
+    rarity-aura-spin-reverse 7600ms linear infinite,
+    rarity-aura-fade var(--aura-duration, 1900ms) ease-out both;
+  will-change: transform, opacity;
+}
+
+.rarity-aura-ring {
+  background: radial-gradient(
+    circle,
+    transparent 50%,
+    var(--tier-text, #d0bcff) 55%,
+    transparent 60%
+  );
+  opacity: 0;
+  animation: rarity-aura-ring var(--aura-duration, 1900ms)
+    cubic-bezier(0.16, 0.8, 0.32, 1) both;
+  animation-delay: 40ms;
+  will-change: transform, opacity;
+}
+
+/* Two offset pulse rings keep the aura breathing after the shockwave has passed
+   instead of going static for the rest of the reveal. Like the shockwave they
+   start at the edge of the hollow core and only ever travel outward, so the copy
+   is never painted over. */
+.rarity-aura-pulse {
+  background: radial-gradient(
+    circle,
+    transparent 0 52%,
+    var(--tier-accent, #957bdd) 57%,
+    transparent 64%
+  );
+  opacity: 0;
+  animation: rarity-aura-pulse 1180ms cubic-bezier(0.16, 0.8, 0.32, 1) both;
+  animation-delay: 280ms;
+  will-change: transform, opacity;
+}
+
+.rarity-aura-pulse-late {
+  background: radial-gradient(
+    circle,
+    transparent 0 54%,
+    var(--tier-glow, #957bdd) 59%,
+    transparent 66%
+  );
+  animation-duration: 1420ms;
+  animation-delay: 720ms;
+}
+
+.rarity-aura-mote {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  background: var(--tier-text, #d0bcff);
+  /* Static glow: painted once, then only transformed, so it stays cheap. */
+  box-shadow: 0 0 10px var(--tier-glow, #957bdd);
+  opacity: 0;
+  pointer-events: none;
+  animation: rarity-aura-mote var(--mote-duration, 1400ms) ease-out both;
+  animation-delay: var(--mote-delay, 0ms);
+}
+
+.rarity-aura-mote-1 {
+  --mote-x1: -104px;
+  --mote-y1: -152px;
+  --mote-duration: 1320ms;
+  --mote-delay: 40ms;
+}
+
+.rarity-aura-mote-2 {
+  --mote-x1: 118px;
+  --mote-y1: -134px;
+  --mote-duration: 1480ms;
+  --mote-delay: 150ms;
+}
+
+.rarity-aura-mote-3 {
+  --mote-x1: -158px;
+  --mote-y1: -24px;
+  --mote-duration: 1240ms;
+  --mote-delay: 260ms;
+}
+
+.rarity-aura-mote-4 {
+  --mote-x1: 146px;
+  --mote-y1: 62px;
+  --mote-duration: 1520ms;
+  --mote-delay: 90ms;
+}
+
+.rarity-aura-mote-5 {
+  --mote-x1: -38px;
+  --mote-y1: -196px;
+  --mote-duration: 1400ms;
+  --mote-delay: 320ms;
+}
+
+.rarity-aura-mote-6 {
+  --mote-x1: 62px;
+  --mote-y1: 168px;
+  --mote-duration: 1180ms;
+  --mote-delay: 200ms;
+}
+
+.rarity-aura-mote-7 {
+  --mote-x1: -176px;
+  --mote-y1: 112px;
+  --mote-duration: 1360ms;
+  --mote-delay: 420ms;
+}
+
+.rarity-aura-mote-8 {
+  --mote-x1: 168px;
+  --mote-y1: -108px;
+  --mote-duration: 1440ms;
+  --mote-delay: 520ms;
+}
+
+/* Spark count ramps with rarity: Galaxy shows 4 motes, Extragalactic 6, Cosmic
+   all 8. Hiding nodes costs nothing; spawning them would cost a React render. */
+.rarity-aura[data-tier="galaxy"] .rarity-aura-mote-5,
+.rarity-aura[data-tier="galaxy"] .rarity-aura-mote-6,
+.rarity-aura[data-tier="galaxy"] .rarity-aura-mote-7,
+.rarity-aura[data-tier="galaxy"] .rarity-aura-mote-8 {
+  display: none;
+}
+
+.rarity-aura[data-tier="extragalactic"] .rarity-aura-mote-7,
+.rarity-aura[data-tier="extragalactic"] .rarity-aura-mote-8 {
+  display: none;
+}
+
+@keyframes rarity-aura-halo-breathe {
+  0% {
+    opacity: 0;
+    transform: scale3d(0.78, 0.78, 1);
+  }
+
+  22% {
+    opacity: 0.44;
+    transform: scale3d(0.94, 0.94, 1);
+  }
+
+  52% {
+    opacity: 0.3;
+    transform: scale3d(1.01, 1.01, 1);
+  }
+
+  78% {
+    opacity: 0.36;
+    transform: scale3d(1.06, 1.06, 1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale3d(1.14, 1.14, 1);
+  }
+}
+
+@keyframes rarity-aura-veil-drift {
+  0% {
+    opacity: 0;
+    transform: translate3d(-3%, 2%, 0) scale3d(0.98, 0.98, 1);
+  }
+
+  26% {
+    opacity: 0.34;
+    transform: translate3d(-1%, 1%, 0) scale3d(1.03, 1.03, 1);
+  }
+
+  64% {
+    opacity: 0.24;
+    transform: translate3d(2%, -1%, 0) scale3d(1.07, 1.07, 1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(4%, -3%, 0) scale3d(1.12, 1.12, 1);
+  }
+}
+
+@keyframes rarity-aura-pulse {
+  0% {
+    opacity: 0;
+    transform: scale3d(0.9, 0.9, 1);
+  }
+
+  18% {
+    opacity: 0.34;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale3d(1.3, 1.3, 1);
+  }
+}
+
+@keyframes rarity-aura-breathe {
+  0% {
+    opacity: 0;
+    transform: scale3d(0.8, 0.8, 1);
+  }
+
+  16% {
+    opacity: 0.54;
+    transform: scale3d(0.92, 0.92, 1);
+  }
+
+  44% {
+    opacity: 0.32;
+    transform: scale3d(1, 1, 1);
+  }
+
+  68% {
+    opacity: 0.42;
+    transform: scale3d(1.06, 1.06, 1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale3d(1.14, 1.14, 1);
+  }
+}
+
+@keyframes rarity-aura-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Counter-rotation for the light-ray field: the two conic layers moving in
+   opposite directions is what makes the aura read as volume instead of a disc. */
+@keyframes rarity-aura-spin-reverse {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes rarity-aura-fade {
+  0% {
+    opacity: 0;
+  }
+
+  18% {
+    opacity: 0.22;
+  }
+
+  62% {
+    opacity: 0.16;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes rarity-aura-ring {
+  0% {
+    opacity: 0;
+    transform: scale3d(0.88, 0.88, 1);
+  }
+
+  14% {
+    opacity: 0.46;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale3d(1.62, 1.62, 1);
+  }
+}
+
+@keyframes rarity-aura-mote {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale3d(0.4, 0.4, 1);
+  }
+
+  20% {
+    opacity: 0.95;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--mote-x1, 0), var(--mote-y1, 0), 0)
+      scale3d(1, 1, 1);
+  }
+}
+
+/* Reduced motion: one still, soft glow instead of a moving aura. */
+.rarity-aura-still .rarity-aura-halo {
+  animation: none;
+  opacity: 0.3;
+  transform: scale3d(0.98, 0.98, 1);
+}
+
+.rarity-aura-still .rarity-aura-bloom {
+  animation: none;
+  opacity: 0.45;
+  transform: scale3d(0.94, 0.94, 1);
+}
+
+.rarity-aura-still .rarity-aura-veil,
+.rarity-aura-still .rarity-aura-sweep,
+.rarity-aura-still .rarity-aura-beams,
+.rarity-aura-still .rarity-aura-ring,
+.rarity-aura-still .rarity-aura-pulse,
+.rarity-aura-still .rarity-aura-mote {
+  display: none;
+}
+
+.vault-entry {
+  border-left: 3px solid var(--tier-accent, transparent);
+  padding-left: 11px;
+}
+
+.vault-entry h2 {
+  color: var(--tier-text, #e7e4ec);
+  text-shadow: 0 0 16px var(--tier-glow, transparent);
+}
+
+.vault-entry-copy > span {
+  color: var(--tier-text, #9f8ac8);
+  text-shadow: 0 0 10px var(--tier-glow, transparent);
+}
+
+.roll-controls {
+  display: flex;
+  width: min(100%, 356px);
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.roll-button,
+.auto-button {
+  position: relative;
+  height: 58px;
+  overflow: hidden;
+  border: 1px solid #38353f;
+  border-radius: 2px;
+  background: #17161c;
+  color: #f1eff6;
+  cursor: pointer;
+}
+
+.roll-button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+
+.roll-button-label {
+  white-space: nowrap;
+}
+
+/* The gate can be closed while the button is still tappable: the tap arms the
+   next roll instead of being swallowed, so the cursor must stay a pointer. */
+.roll-button[data-phase="charging"],
+.roll-button[data-phase="queued"] {
+  color: #cfccd6;
+}
+
+.roll-button[data-phase="queued"] {
+  color: #ecdcb4;
+}
+
+.roll-button:not([aria-disabled="true"]):hover,
+.auto-button:hover,
+.stage-toggle:hover {
+  border-color: #72618e;
+}
+
+.roll-phase-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.5;
+}
+
+.roll-button[data-phase="rolling"] .roll-phase-dot {
+  opacity: 1;
+  animation: roll-phase-pulse 0.55s ease-in-out infinite;
+}
+
+.roll-button[data-phase="charging"] .roll-phase-dot {
+  background: #8b74b8;
+  animation: roll-phase-pulse 1.3s ease-in-out infinite;
+}
+
+.roll-button[data-phase="queued"] .roll-phase-dot {
+  background: #e3c88a;
+  opacity: 1;
+}
+
+@keyframes roll-phase-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.78);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+.roll-count-label {
+  color: #8b8994;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+}
+
+.cooldown-bar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: linear-gradient(90deg, #8b74b8, var(--accent));
+  opacity: 0.85;
+}
+
+.cooldown-bar-active {
+  animation: cooldown-fill 2s linear forwards;
+}
+
+@keyframes cooldown-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.auto-button {
+  display: flex;
+  width: 93px;
+  flex: 0 0 93px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: #9c9aa5;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.auto-button-active {
+  border-color: #5a4d70;
+  color: #d3c3ef;
+}
+
+.auto-button-active .auto-indicator {
+  background: #bba0ee;
+}
+
+.salvage-control {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 34px;
+}
+
+.salvage-control select {
+  min-width: 112px;
+  padding: 8px 26px 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+  color: #cfccd6;
+  font-size: 11px;
+}
+
+.salvage-note {
+  margin: 10px 0 0;
+  color: #66656e;
+  font-size: 10px;
+}
+
+.pity-status {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 20px;
+  color: #777780;
+  font-size: 8px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+}
+
+.pity-status strong {
+  margin-left: 6px;
+  color: #c9b8e9;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.offline-summary-backdrop {
+  position: fixed;
+  z-index: 20;
+  display: grid;
+  padding: 20px;
+  background: rgb(5 5 8 / 82%);
+  inset: 0;
+  place-items: center;
+}
+
+.offline-summary-modal {
+  width: min(100%, 420px);
+  padding: 28px;
+  border: 1px solid #4b4358;
+  background: #101014;
+}
+
+.offline-summary-eyebrow {
+  margin: 0 0 10px;
+  color: #a391ca;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.offline-summary-modal h2 {
+  margin: 0;
+  color: #e7e4ec;
+  font-size: 24px;
+  font-weight: 450;
+}
+
+.offline-summary-duration {
+  margin: 8px 0 22px;
+  color: #777780;
+  font-size: 10px;
+}
+
+.offline-summary-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 24px;
+}
+
+.offline-summary-stats div {
+  display: grid;
+  gap: 7px;
+  padding: 12px 9px;
+  border: 1px solid var(--line);
+}
+
+.offline-summary-stats dt {
+  color: #777780;
+  font-size: 7px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+}
+
+.offline-summary-stats dd {
+  margin: 0;
+  color: #e7e2f1;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.offline-summary-dismiss {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid #55496a;
+  border-radius: 2px;
+  background: #18151e;
+  color: #d7c7f5;
+  cursor: pointer;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.app-footer {
+  display: flex;
+  min-height: 53px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 8px;
+}
+
+.save-error {
+  margin: 12px 0 0;
+  color: #ef9b9b;
+  font-size: 12px;
+  text-align: center;
+}
+
+.loading-state,
+.error-state {
+  align-items: center;
+  justify-content: center;
+  color: #d9d7df;
+  text-align: center;
+}
+
+/* Same glyph as the header badge, larger because the boot screen is the one
+   place where the mark is the only thing on screen. The animation is a slow
+   opacity breathe; reduced-motion users get the static 0.75 base state. */
+.loading-mark {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 16px;
+  opacity: 0.75;
+  animation: loading-mark-breathe 1600ms ease-in-out infinite;
+}
+
+@keyframes loading-mark-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+.error-state h1 {
+  font-size: 24px;
+  font-weight: 450;
+}
+
+.error-state p {
+  max-width: 520px;
+  color: #aaa7b2;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.error-state .error-kicker {
+  color: #ef9b9b;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+@media (max-width: 560px) {
+  .app-shell {
+    padding: 0 20px;
+  }
+
+  .view-tabs {
+    gap: clamp(12px, 4vw, 22px);
+  }
+
+  .view-tab {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 1px;
+    font-size: 8px;
+  }
+
+  .anomaly-banner {
+    gap: 9px;
+    padding: 9px 10px;
+  }
+
+  .anomaly-copy p {
+    max-width: 190px;
+  }
+
+  .top-hud {
+    min-height: 72px;
+  }
+
+  .codex-stage {
+    padding: 32px 0 40px;
+  }
+
+  .vault-stage,
+  .synthesis-stage {
+    padding: 32px 0 40px;
+  }
+
+  .codex-controls {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-top: 22px;
+  }
+
+  .vault-controls {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .vault-sort-bar {
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .vault-pill-row {
+    gap: 6px;
+  }
+
+  .vault-pill,
+  .vault-convert-all-button,
+  .vault-convert-button,
+  .vault-salvage-button,
+  .consumable-drawer-toggle,
+  .vault-expand-button,
+  .rig-unequip-button,
+  .offline-summary-dismiss,
+  .crunch-trigger,
+  .crunch-confirm-action,
+  .recipe-action {
+    min-height: 44px;
+  }
+
+  /* Text fields and the modal close button round out the 44px portrait target
+     rule so no control on a phone is smaller than a thumb. */
+  .vault-filter select,
+  .vault-search input,
+  .codex-filter select,
+  .codex-search input,
+  .salvage-control select {
+    min-height: 44px;
+  }
+
+  .stats-modal-close {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Credits follow the same thumb rule: the link, the close action and the
+     Stats entry point are all 44px tall in portrait. */
+  .about-link,
+  .about-close-button,
+  .about-open-button {
+    min-height: 44px;
+  }
+
+  .about-lockup {
+    gap: 12px;
+    padding: 13px;
+  }
+
+  .vault-pill {
+    padding: 0 10px;
+    font-size: 7px;
+    letter-spacing: 0.1em;
+  }
+
+  .vault-convert-all {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .vault-convert-all-actions {
+    justify-content: flex-start;
+  }
+
+  .vault-entry-dupes {
+    font-size: 7px;
+    letter-spacing: 0.02em;
+  }
+
+  .consumable-row {
+    gap: 8px;
+  }
+
+  .rig-slots,
+  .recipe-list {
+    grid-template-columns: 1fr;
+  }
+
+  .rig-slot {
+    min-height: 132px;
+  }
+
+  .recipe-card {
+    min-height: 210px;
+  }
+
+  .booster-card {
+    min-height: 190px;
+  }
+
+  .recipe-list-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .codex-list-header > div {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .codex-entry {
+    gap: 8px;
+  }
+
+  .brand {
+    gap: 8px;
+    font-size: 11px;
+  }
+
+  .brand-mark {
+    width: 25px;
+    height: 25px;
+  }
+
+  .hud-stats {
+    gap: 15px;
+  }
+
+  .stats-open-button {
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 7px;
+  }
+
+  .hud-label {
+    font-size: 7px;
+    letter-spacing: 0.1em;
+  }
+
+  .hud-stat strong {
+    font-size: 11px;
+  }
+
+  .roll-stage {
+    padding: 35px 0 48px;
+  }
+
+  .stage-eyebrow {
+    margin-bottom: 20px;
+  }
+
+  /* Portrait: the eyebrow and the two chips stack, and the chips split the row
+     evenly, so the pair never reads as a stranded right-aligned cluster. */
+  .stage-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .stage-toggle-group {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .stage-toggle {
+    min-width: 0;
+    min-height: 44px;
+    flex: 1 1 0;
+    padding: 0 9px;
+    font-size: 7px;
+    letter-spacing: 0.1em;
+  }
+
+  .roll-controls {
+    gap: 8px;
+  }
+
+  .roll-button {
+    gap: 9px;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+  }
+
+  .auto-button {
+    width: 84px;
+    flex-basis: 84px;
+  }
+
+  .roll-reel {
+    height: 58px;
+  }
+
+  .roll-reel-slot {
+    padding: 0 6px 7px;
+    font-size: 9px;
+  }
+
+  .roll-reel-slot::after {
+    right: 5px;
+    left: 5px;
+  }
+
+  .new-badge {
+    width: 20px;
+    min-width: 20px;
+    height: 20px;
+    margin-left: 7px;
+    font-size: 7px;
+  }
+
+  .reveal-card {
+    min-height: 200px;
+  }
+
+  /* Portrait phones: keep the aura inside the viewport and cap it at six motes
+     so the WebView composites fewer layers on a small GPU. */
+  .rarity-aura {
+    --aura-size: min(132vw, 460px);
+  }
+
+  .rarity-aura-mote-7,
+  .rarity-aura-mote-8 {
+    display: none;
+  }
+
+  .salvage-control {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .pity-status {
+    gap: 12px;
+    font-size: 7px;
+  }
+
+  .offline-summary-modal {
+    padding: 22px 18px;
+  }
+
+  .offline-summary-stats {
+    gap: 6px;
+  }
+
+  .offline-summary-stats div {
+    padding: 10px 7px;
+  }
+
+  .offline-summary-stats dt {
+    font-size: 6px;
+  }
+
+  .stats-modal-backdrop {
+    padding: 10px;
+  }
+
+  .stats-modal {
+    max-height: calc(100vh - 20px);
+    padding: 18px 14px;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .milestone-entry {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .app-footer {
+    min-height: 48px;
+    font-size: 7px;
+    letter-spacing: 0.08em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

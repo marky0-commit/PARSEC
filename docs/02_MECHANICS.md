@@ -1,0 +1,54 @@
+# PARSEC — Mechanics & 1,000+ Item Architecture
+
+## Rolling & Fast Bucketed Luck Math
+- Central `[ ROLL ]` button with a CSS cooldown bar and `[ AUTO ]` toggle.
+- **Roll cadence (the cooldown is the only rate limit):** `getRollCooldownMs` is unchanged by presentation work — boosters, rigs, blueprints and milestones still feed the same formula, so every per-roll and offline-progress calculation is unaffected. Base gate is **1250 ms** with a **440 ms** floor.
+
+  | State | Gate | Reel | Read beat |
+  | --- | --- | --- | --- |
+  | No upgrades | 1250 ms (48 rolls/min) | 780 ms | 470 ms |
+  | Rig only (−500 ms) | 750 ms | 630 ms | 120 ms |
+  | Full stack (rig + Solar Quickening + Chrono Drive + milestones) | 463 ms | 343 ms | 120 ms |
+
+- **Pacing invariant:** `getReelDurationMs` is derived from the gate and always satisfies `0 <= reel <= gate − 120 ms` (`REEL_SETTLE_BEAT_MS`), so the strip lands *before* the button reopens and the countdown bar never overlaps a spinning reel. The reel durations are **780 ms base** (62% of the 1250 ms gate), 240 ms minimum, 200 ms under the FAST toggle, and 280 ms during auto-spin (shortest of the three wins).
+- **Tick beat:** at the 780 ms base reel the easing schedules exactly **23** Web Audio ticks (one per surviving divider crossing, 40 ms lead-in / 24 ms tail guard, capped at `REEL_MAX_TICKS = 24`), each pitched a little higher than the last (`TICK_BASE_HZ = 780` → `+1250 Hz × progress`, i.e. ≈820 Hz → ≈2.03 kHz). Shorter strips schedule proportionally fewer ticks (auto-spin 280 ms ≈ 15, FAST 200 ms ≈ 11); ticks are pre-computed per spin and scheduled on the `AudioContext` clock, never in a per-frame loop.
+- **Button phases:** `ROLL` (gate open) → `ROLLING` (strip moving) → `CHARGING` (strip landed, gate still closed) → `QUEUED` (gate closed and a tap is banked). Taps are never swallowed: a tap while the gate is closed arms exactly one queued roll that fires on the next tick after the gate opens, and the button stays `aria-disabled` (not `disabled`) so it remains focusable and announces its state.
+- **Surge Roll:** Every 10th roll (`rollCount % 10 === 0`) grants a **2x Luck Multiplier**.
+- **Luck Formula:** `totalLuck = (1 + bonusLuckPercent) * (isSurge ? 2 : 1)`.
+- **Two-Stage O(1) Bucketed RNG (Required for 1,000+ Items):**
+  1. Roll which **Scale Tier** hits based on tier weights modified by `totalLuck` and active Anomaly multipliers.
+  2. Pick a specific item inside that tier using weighted selection. *(Avoids looping over 1,000+ items on every roll).*
+- **Auto-Salvage:** Optional threshold (`Off`, `< 1 in 10`, `< 1 in 100`, `< 1 in 1,000`) converting lower-rarity duplicates into `Energy`.
+
+## Real Earth-to-Universe Scale Tiers (Target: 1,000+ Real Entries)
+Organize the catalog into 5 modular data files (`src/data/tiers/*.ts`), each holding 200+ real, scientifically accurate items:
+
+1. **Tier 1 — Earth & Atmosphere (`src/data/tiers/earth.ts` | 1 in 2 – 1 in 25 | 250 items):**
+   - Tangible matter and observable phenomena: native elements, minerals, ores, igneous/metamorphic/sedimentary rocks, crystals and gemstones, fossils, landforms, plus atmospheric layers and weather phenomena (e.g., *River Pebble*, *Quartz Crystal*, *Native Copper*, *Galena*, *Eclogite*, *Stromatolite*, *Aurora Borealis*, *Ozone Layer*, *Mariana Trench*, *Mammoth Tusk*).
+   - Dated historical disasters are deliberately excluded (see Section 3 of `docs/@FEATURES.md`); the 153 retired earthquake records and three named storm records were replaced in place, and `src/data/legacyItemIds.ts` remaps their ids to the new slots during save normalisation.
+2. **Tier 2 — Solar System (`src/data/tiers/solar.ts` | 1 in 30 – 1 in 300 | ~250 items):**
+   - Real moons, asteroids, comets, planetary features, and solar events (e.g., *Olympus Mons*, *Titan Methane Lake*, *Europa Subsurface Ocean*, *Halley's Comet*, *Coronal Mass Ejection*, *Saturn's Hexagon*, *Voyager 1 Probe*, *Oort Cloud Object*).
+3. **Tier 3 — Stars & Milky Way (`src/data/tiers/galaxy.ts` | 1 in 350 – 1 in 4,000 | ~250 items):**
+   - Real cataloged stars, nebulae, clusters, and stellar remnants (e.g., *Proxima Centauri*, *Betelgeuse*, *Sirius B*, *Crab Pulsar*, *Pillars of Creation*, *Orion Nebula*, *Eta Carinae*, *Sagittarius A**).
+4. **Tier 4 — Deep Extragalactic (`src/data/tiers/extragalactic.ts` | 1 in 5,000 – 1 in 75,000 | ~200 items):**
+   - Real Messier/NGC galaxies, quasars, magnetars, and supermassive black holes (e.g., *Andromeda (M31)*, *Sombrero Galaxy (M104)*, *Whirlpool Galaxy (M51)*, *SGR 1806-20 Magnetar*, *Cygnus X-1*, *Messier 87**, *TON 618*, *Boötes Void*).
+5. **Tier 5 — Cosmic Horizon (`src/data/tiers/cosmic.ts` | 1 in 100,000 – 1 in 10,000,000 | ~100 items):**
+   - Real large-scale structures, early-universe relics, and cosmological limits (e.g., *Shapley Supercluster*, *Laniakea Supercluster*, *Sloan Great Wall*, *Hercules–Corona Borealis Great Wall*, *Lyman-Alpha Blob*, *Cosmic Microwave Background*, *Reionization Epoch*, *Observable Universe*).
+
+## Vault, Synthesis & Anomalies
+- **Vault:** Stacked inventory (`{ [itemId: string]: number }`) with search/tier filter and expandable slot capacity bought with `Energy`.
+- **Synthesis (2 Slots: `Conduit` & `Lens`):** Craft permanent luck & roll speed upgrades using specific real items (plus tier-wildcard recipes like "Any 50 Tier-2 Solar items" so players can use any of their 1,000+ discoveries).
+- **Timed Anomalies:** Every 5 minutes, a 60-second real astronomical event triggers (*Geomagnetic Storm*, *Solar Maximum*, *Supernova Shockwave*, *Gravitational Lensing*) boosting drop rates for its matching tier.
+- **Codex:** Scale-ordered catalog showing tier completion progress (`e.g., 42 / 250 Discovered`), `???` for locked items, and scale/odds/scientific notes for unlocked items.
+
+## Phase 5 — Depth, Endgame & Big Crunch Prestige
+- **Big Crunch (Rebirth Prestige):** Unlock `Trigger Big Crunch` in Synthesis/Stats after the player discovers at least one Tier 5 (Cosmic Horizon) item. On confirmation, reset all current Vault items, Energy, and crafted/equipped `Conduit` and `Lens` gear. Preserve Codex discovery history and Milestones/unlocks, and increment the Big Crunch count. Award permanent `Starlight` using a deterministic, documented scaling formula based on the highest tier discovered and total Energy/items sacrificed; keep the formula monotonic and compute item contributions from tier aggregates rather than scanning the catalog. Starlight grants permanent multiplicative Luck and Energy-gain bonuses and unlocks high-tier Starlight upgrades.
+- **Big Crunch tuning:** Tier ranks are Earth=1 through Cosmic=5. `weightedItems` is the sum of each owned item count multiplied by its tier rank. Each eligible Crunch grants `max(1, floor((Energy + weightedItems) × highestDiscoveredTierRank / 100))` Starlight. Lifetime Starlight gives `1 + 0.02 × totalStarlightEarned` multipliers to Luck and Energy gain, further multiplied by purchased upgrades. The Starlight Lens (10 lifetime Starlight, costs 10) grants +25% Luck; Nebular Reservoir (25, costs 25) grants +25% Energy gain; Cosmic Convergence (60, costs 60) grants +50% to both.
+- **Milestones / Achievements:** Track total rolls, discoveries by tier, Big Crunch resets, and Codex completion thresholds. Unlock one-time milestones at defined thresholds that grant permanent additive Luck, Roll Speed, or Vault slot-capacity bonuses. Persist progress, unlocked milestone IDs, and claimed bonuses; never award a milestone twice. Preserve Milestones through Big Crunch.
+- **Milestone thresholds:** 100/1,000 rolls; 10 Solar, 5 Galaxy, or 1 Cosmic discoveries; first Big Crunch; and 25%/50%/100% Codex completion. Rewards are respectively +3%/+5% Luck, +5% Roll Speed, +25 Vault slots, +5% Luck, +5% Roll Speed, +3% Luck, +25 Vault slots, and +10% Roll Speed plus +50 Vault slots.
+- **Consumable Boosters (Synthesis):** Add recipes that spend excess Tier 1–3 Vault items to craft timed or roll-count buffs, keeping low-tier duplicates useful. Example effects include `+100% Luck for 50 rolls` and `+30% Roll Speed for 90 seconds`. Persist crafted inventory and active buff duration/remaining rolls; apply active Luck and speed bonuses through the existing roll calculations without changing the two-stage O(1) bucketed RNG.
+- **Tier Pity:** Track rolls since the last qualifying discovery and guarantee Tier 2+ at least once every 25 rolls and Tier 3+ at least once every 150 rolls. Display both counters/targets unobtrusively on the Roll screen. Apply a due guarantee by restricting the eligible tier bucket for that roll, not by retrying or scanning the item catalog; reset the corresponding counter when its qualifying tier is hit.
+- **Offline Progress Summary:** On load, compare the current time with the persisted `lastSavedTimestamp`; clamp negative elapsed time to zero and credited time to at most four hours. Grant observation rewards at 25% of the normal roll rate for that credited duration, then show a dismissible summary modal. Persist the resulting rewards and timestamp so the same offline interval cannot be claimed again. Offline calculation must use the existing tier/item RNG path and must not run timed Anomalies while the app is closed.
+- **Stats & Settings:** Provide a clean modal with Rolls/sec, Rarest Find, Total Rolls, and Big Crunch count, plus one-click JSON save export and import. Validate imported JSON against the save schema before applying it; on invalid input, preserve the current save and report the error. Keep backup and all progress local-first with no account or backend dependency.
+- **Save compatibility:** Persist Starlight and its permanent bonuses/upgrades, Big Crunch count, milestone progress, booster inventory and active effects, pity counters, and `lastSavedTimestamp` alongside existing progress. Keep loading compatible with older saves by initializing only the new fields to their documented starting values. Retired catalog ids (the Section 1 earthquake and storm records) never invalidate a save: `normalizeSaveState` remaps `inventory`, `discoveredItems`, `unviewedItemIds`, and `lastRoll.itemId` through `src/data/legacyItemIds.ts` once per load/import, then rebuilds `duplicateCounts` and `tierDiscoveryCounts` — O(1) map lookups, outside every roll/tick/frame loop.
+- **Performance and platform invariants:** Keep each normal and offline observation on the O(1) bucketed RNG path; do not scan the full catalog or add retry loops. Animate only `transform` and `opacity` at 60 FPS. Keep Android `minSdkVersion = 24`, `compileSdkVersion = 36`, and `targetSdkVersion = 36`; all Phase 5 features must work offline.

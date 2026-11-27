@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">PARSEC</string>
+    <string name="title_activity_main">PARSEC</string>
+    <string name="package_name">com.parsec.collector</string>
+    <string name="custom_url_scheme">com.parsec.collector</string>
+</resources>
