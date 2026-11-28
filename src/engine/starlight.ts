@@ -143,7 +143,7 @@ export function getRollSpeedMultiplier(
  *   luck   = (1 + 0.02 × lifetimeStarlight) × Π(1 + rung.luckMultiplierBonus)
  *   energy = (1 + 0.02 × lifetimeStarlight) × Π(1 + rung.energyGainMultiplierBonus)
  *
- * Rungs are multiplicative, so 6 Lens rungs read ×1.06^6 (not +36%). The reel
+ * Rungs are multiplicative, so 6 Lens rungs read ×1.04^6 (not +24%). The reel
  * multiplier comes from `getRollSpeedMultiplier` and is capped at 4×.
  */
 export function getStarlightBonuses(

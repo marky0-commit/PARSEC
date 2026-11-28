@@ -135,9 +135,9 @@ export interface StarlightUpgradeLevel {
   unlockAtTotalStarlight: number;
   /** Big Crunches that must be completed before buying it (`0` = none). */
   requiredBigCrunches: number;
-  /** Multiplicative Luck bonus of this rung (`0.06` = ×1.06). */
+  /** Multiplicative Luck bonus of this rung (`0.04` = ×1.04). */
   luckMultiplierBonus: number;
-  /** Multiplicative Energy-gain bonus of this rung (`0.06` = ×1.06). */
+  /** Multiplicative Energy-gain bonus of this rung (`0.04` = ×1.04). */
   energyGainMultiplierBonus: number;
   /** Reel speed multiplier this rung holds (1 = the 2 s v1.0.0 baseline). */
   rollSpeedMultiplier: number;

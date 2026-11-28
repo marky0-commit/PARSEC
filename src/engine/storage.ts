@@ -43,11 +43,11 @@ const LEGACY_STARLIGHT_UPGRADE_IDS = new Set([
   'cosmic-convergence',
 ]);
 /**
- * Rung that preserves the value of a legacy one-shot purchase: the old +25% Lens
- * and Reservoir land on level 4 (×1.06^4 = ×1.2617) and the old +50% Cosmic
- * Convergence on level 8, its cap (×1.05^8 = ×1.4775). A returning player keeps
- * the strength they paid for instead of being reset to level 1, and the next
- * purchase simply continues from that rung.
+ * Rung granted to a legacy one-shot purchase: Lens and Reservoir land on level 4
+ * (×1.04^4 = ×1.1699 after the v1.0.0 rebalance) and Cosmic Convergence on
+ * level 8, its cap (×1.03^8 = ×1.2668). A returning player is not reset to
+ * level 1 and continues from that rung; the lowered per-level buffs mean a
+ * legacy grant is worth less than before, which is intentional.
  */
 const LEGACY_STARLIGHT_UPGRADE_LEVELS: Readonly<Record<string, number>> = {
   'starlight-lens': 4,
@@ -542,7 +542,7 @@ function normalizeSaveState(
     activeBoosters: normalizeActiveBoosters(parsed.activeBoosters),
     duplicateCounts: buildDuplicateCounts(inventory),
     // Retired Rig Blueprint ids are ignored rather than invalidating the save;
-    // the four Energy passives are the only ids v1.0.0 can write.
+    // the eight Energy passives are the only ids v1.0.0 can write.
     unlockedBlueprints: (legacyFree.unlockedBlueprints ?? []).filter((id) =>
       blueprintIds.has(id),
     ),

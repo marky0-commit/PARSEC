@@ -10,9 +10,9 @@ interface LevelSeed {
   unlockAtTotalStarlight?: number;
   /** Big Crunch gate; defaults to 0 (no Crunch requirement). */
   requiredBigCrunches?: number;
-  /** Multiplicative Luck bonus of this rung (0.06 = ×1.06). */
+  /** Multiplicative Luck bonus of this rung (0.04 = ×1.04). */
   luckMultiplierBonus?: number;
-  /** Multiplicative Energy-gain bonus of this rung (0.06 = ×1.06). */
+  /** Multiplicative Energy-gain bonus of this rung (0.04 = ×1.04). */
   energyGainMultiplierBonus?: number;
   /** Absolute reel multiplier of this rung (1 = 2 s baseline). */
   rollSpeedMultiplier?: number;
@@ -70,23 +70,24 @@ function level(seed: LevelSeed): StarlightUpgradeLevel {
 export const starlightUpgrades: readonly StarlightLeveledUpgrade[] = [
   /**
    * Core multiplier ladders. Every rung multiplies the lifetime-Starlight
-   * multiplier, so a six-level Lens is ×1.06^6 = ×1.4185 Luck — deliberately
+   * multiplier, so a six-level Lens is ×1.04^6 = ×1.2653 Luck — deliberately
    * modest next to the lifetime curve (`1 + 0.02 × lifetime`), which is the main
-   * long-run source of power.
+   * long-run source of power. Costs climb far faster than the per-rung payoff,
+   * so each ladder is a long-term goal rather than a quick stat spike.
    */
   {
     kind: 'leveled',
     id: 'starlight-lens',
     name: 'Starlight Lens',
     description:
-      'Refracts Starlight into a sharper observation lattice: +6% multiplicative Luck per level, up to +42% at level 6.',
+      'Refracts Starlight into a sharper observation lattice: +4% multiplicative Luck per level (+24% across six rungs, ×1.27 compounded at level 6).',
     levels: [
-      level({ cost: 10, luckMultiplierBonus: 0.06 }),
-      level({ cost: 22, luckMultiplierBonus: 0.06 }),
-      level({ cost: 48, luckMultiplierBonus: 0.06 }),
-      level({ cost: 105, luckMultiplierBonus: 0.06 }),
-      level({ cost: 230, luckMultiplierBonus: 0.06 }),
-      level({ cost: 500, luckMultiplierBonus: 0.06 }),
+      level({ cost: 15, luckMultiplierBonus: 0.04 }),
+      level({ cost: 40, luckMultiplierBonus: 0.04 }),
+      level({ cost: 110, luckMultiplierBonus: 0.04 }),
+      level({ cost: 300, luckMultiplierBonus: 0.04 }),
+      level({ cost: 850, luckMultiplierBonus: 0.04 }),
+      level({ cost: 2_400, luckMultiplierBonus: 0.04 }),
     ],
   },
   {
@@ -94,21 +95,21 @@ export const starlightUpgrades: readonly StarlightLeveledUpgrade[] = [
     id: 'nebular-reservoir',
     name: 'Nebular Reservoir',
     description:
-      'Condenses nebular gas into spendable Energy: +6% multiplicative Energy gain per level, up to +42% at level 6.',
+      'Condenses nebular gas into spendable Energy: +4% multiplicative Energy gain per level (+24% across six rungs, ×1.27 compounded at level 6).',
     levels: [
-      level({ cost: 12, energyGainMultiplierBonus: 0.06 }),
-      level({ cost: 26, energyGainMultiplierBonus: 0.06 }),
-      level({ cost: 58, energyGainMultiplierBonus: 0.06 }),
-      level({ cost: 128, energyGainMultiplierBonus: 0.06 }),
-      level({ cost: 280, energyGainMultiplierBonus: 0.06 }),
-      level({ cost: 620, energyGainMultiplierBonus: 0.06 }),
+      level({ cost: 18, energyGainMultiplierBonus: 0.04 }),
+      level({ cost: 48, energyGainMultiplierBonus: 0.04 }),
+      level({ cost: 135, energyGainMultiplierBonus: 0.04 }),
+      level({ cost: 380, energyGainMultiplierBonus: 0.04 }),
+      level({ cost: 1_050, energyGainMultiplierBonus: 0.04 }),
+      level({ cost: 3_000, energyGainMultiplierBonus: 0.04 }),
     ],
   },
   /**
-   * Deliberately expensive: the first rung costs 60 Starlight for +5% to both
+   * Deliberately expensive: the first rung costs 90 Starlight for +3% to both
    * stats (six times the Lens' price for a smaller single-stat bonus), and each
-   * following rung costs ~3.2× the last. At the cap (level 8) it is ×1.4775 to
-   * both Luck and Energy gain, so it outscales a single maxed Lens overall while
+   * following rung costs ~4× the last. At the cap (level 8) it is ×1.2668 to
+   * both Luck and Energy gain, so a full ladder is still a long-term goal while
    * never being the cheap first purchase it used to be.
    */
   {
@@ -116,47 +117,47 @@ export const starlightUpgrades: readonly StarlightLeveledUpgrade[] = [
     id: 'cosmic-convergence',
     name: 'Cosmic Convergence',
     description:
-      'Bends Luck and Energy gain together: +5% multiplicative to both per level, up to +48% each at level 8. Each rung costs about 3.2× the previous one.',
+      'Bends Luck and Energy gain together: +3% multiplicative to both per level, up to ×1.27 (+26.7% compounded) each at level 8. Each rung costs about 4× the previous one.',
     levels: [
       level({
-        cost: 60,
-        luckMultiplierBonus: 0.05,
-        energyGainMultiplierBonus: 0.05,
+        cost: 90,
+        luckMultiplierBonus: 0.03,
+        energyGainMultiplierBonus: 0.03,
       }),
       level({
-        cost: 195,
-        luckMultiplierBonus: 0.05,
-        energyGainMultiplierBonus: 0.05,
+        cost: 360,
+        luckMultiplierBonus: 0.03,
+        energyGainMultiplierBonus: 0.03,
       }),
       level({
-        cost: 630,
-        luckMultiplierBonus: 0.05,
-        energyGainMultiplierBonus: 0.05,
+        cost: 1_450,
+        luckMultiplierBonus: 0.03,
+        energyGainMultiplierBonus: 0.03,
       }),
       level({
-        cost: 2_050,
-        luckMultiplierBonus: 0.05,
-        energyGainMultiplierBonus: 0.05,
+        cost: 5_800,
+        luckMultiplierBonus: 0.03,
+        energyGainMultiplierBonus: 0.03,
       }),
       level({
-        cost: 6_650,
-        luckMultiplierBonus: 0.05,
-        energyGainMultiplierBonus: 0.05,
+        cost: 23_000,
+        luckMultiplierBonus: 0.03,
+        energyGainMultiplierBonus: 0.03,
       }),
       level({
-        cost: 21_600,
-        luckMultiplierBonus: 0.05,
-        energyGainMultiplierBonus: 0.05,
+        cost: 92_000,
+        luckMultiplierBonus: 0.03,
+        energyGainMultiplierBonus: 0.03,
       }),
       level({
-        cost: 70_000,
-        luckMultiplierBonus: 0.05,
-        energyGainMultiplierBonus: 0.05,
+        cost: 370_000,
+        luckMultiplierBonus: 0.03,
+        energyGainMultiplierBonus: 0.03,
       }),
       level({
-        cost: 227_000,
-        luckMultiplierBonus: 0.05,
-        energyGainMultiplierBonus: 0.05,
+        cost: 1_500_000,
+        luckMultiplierBonus: 0.03,
+        energyGainMultiplierBonus: 0.03,
       }),
     ],
   },
@@ -166,7 +167,8 @@ export const starlightUpgrades: readonly StarlightLeveledUpgrade[] = [
    * gate and its floor both derive from — so manual and AUTO stay identical by
    * construction, and the tick list is re-thinned per spin so clicks never pile
    * into a buzz. Gated on Big Crunches as well as lifetime Starlight, so it can
-   * never be bought inside the first run.
+   * never be bought inside the first run. Prices are the high endgame band:
+   * 500 / 2,500 / 10,000 Starlight behind 3 / 5 / 8 Crunches.
    */
   {
     kind: 'leveled',
@@ -176,21 +178,21 @@ export const starlightUpgrades: readonly StarlightLeveledUpgrade[] = [
       'Compresses the spin: every roll — hand-played or AUTO — runs at 2×, 3× then 4× reel speed. Ticks are re-spaced per spin, never sped up in pitch.',
     levels: [
       level({
-        cost: 200,
-        unlockAtTotalStarlight: 200,
-        requiredBigCrunches: 2,
+        cost: 500,
+        unlockAtTotalStarlight: 500,
+        requiredBigCrunches: 3,
         rollSpeedMultiplier: 2,
       }),
       level({
-        cost: 900,
-        unlockAtTotalStarlight: 1_000,
-        requiredBigCrunches: 3,
+        cost: 2_500,
+        unlockAtTotalStarlight: 2_500,
+        requiredBigCrunches: 5,
         rollSpeedMultiplier: 3,
       }),
       level({
-        cost: 3_500,
-        unlockAtTotalStarlight: 4_000,
-        requiredBigCrunches: 5,
+        cost: 10_000,
+        unlockAtTotalStarlight: 10_000,
+        requiredBigCrunches: 8,
         rollSpeedMultiplier: 4,
       }),
     ],

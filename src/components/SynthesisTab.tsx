@@ -66,7 +66,7 @@ interface OwnedLevelBonus {
 
 /**
  * Net effect of the owned rungs only (no lifetime curve): rungs multiply, so six
- * Lens levels read ×1.4185 rather than +36%.
+ * Lens levels read ×1.2653 rather than +24%.
  */
 function getOwnedLevelBonus(
   upgrade: StarlightLeveledUpgrade,
@@ -680,7 +680,7 @@ export function SynthesisTab({
         <div>
           <h2>Passive Blueprints</h2>
           <p>
-            Four permanent multipliers funded by Energy alone — no Vault items.
+            Eight permanent multipliers funded by Energy alone — no Vault items.
             Reset only by a Big Crunch.
           </p>
         </div>
