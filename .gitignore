@@ -7,3 +7,9 @@ dist/
 *.jks
 *.keystore
 key.properties
+
+# Signing keys and release credentials
+*.jks
+*.keystore
+key.properties
+android/key.properties
