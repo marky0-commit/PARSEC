@@ -2,3 +2,8 @@ node_modules/
 dist/
 *.tsbuildinfo
 *.local
+
+# Release signing keys and credentials
+*.jks
+*.keystore
+key.properties
